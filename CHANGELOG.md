@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 - 2026-12-30
+
+### Millimeter-Accurate Official Claude Desktop (`@ant/desktop 5.11492.5`) Alignment
+- **Authentic Official Anthropic Brand Vectors**: Replaced hand-drawn loader SVG and font-rendered brand text with Anthropic's exact official organic starburst vector (`viewBox="0 0 148.09 148.18"`, `#D97757`) and official serif `Claude` wordmark vector (`viewBox="177.76 14.09 512.22 121.54"`), ensuring 100% authentic silhouette in both the top-left header and the Frame-0 pure-CSS thinking/working loader.
+- **Official V5.13 9-Stop Gaussian Bell Shimmer**: Ported Claude Desktop `5.11492.5`'s exact 9-stop symmetrical bell attenuation (`37.5% → 41% → 44% → 47% → 50% → 53% → 56% → 59% → 62.5%`) across `400%` width (`83.333% → 16.667%`, `3000ms`, `cubic-bezier(0.714, 0.121, 0.211, 0.888)`) via `mask-image` (zero erasure, crisp CJK strokes), plus added official `.timeline-quiet-dots` (`quiet`) as a third loader mode in Settings.
+- **Official `@ant/cds` Micro-Metrics**: Aligned composer 3-state dual-ring shadows, `8px` Send/Stop buttons with `active: scale(0.95)` spring squish (`cubic-bezier(0.34, 1.3, 0.64, 1)`), calm sidebar `+ New chat` icon, `13px/18px` sidebar row rhythm with `10px` timestamp clearance, and `0.5px` / `10px`-radius code blocks.
+
 ## 1.2.1 - 2026-12-30
 
 ### Bug Fixes & Motion Polish

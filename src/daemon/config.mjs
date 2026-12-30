@@ -15,7 +15,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   colorMode: 'auto',      // 'auto' | 'light' | 'dark'
   latinFont: 'claude',    // 'claude' (Anthropic Sans UI + Editorial Serif replies) | 'system'
   cjkFont: 'serif',       // 'serif' (1:1 官方编辑衬线 Source Serif 4 + 思源宋体) | 'sans' (现代无衬线) | 'wenkai' (霞鹜文楷)
-  loaderStyle: 'spark',   // 'spark' (1:1 官方 Claude 旋转呼吸星芒) | 'dots' (四车道律动圆点)
+  loaderStyle: 'spark',   // 'spark' (官方 Claude 品牌星芒) | 'quiet' (官方静默三点波浪) | 'dots' (四车道律动圆点)
   locale: 'zh-CN',        // 'zh-CN' | 'en'
   homeMode: 'minimal',    // 'minimal' (1:1 官方 Claude 纯净首页) | 'capsule' | 'expanded'
   sidebarQuota: false,    // 默认关闭侧栏附加进度条，100% 还原官方 Claude 侧边栏
@@ -28,7 +28,7 @@ const ALLOWED_ENUMS = {
   colorMode: new Set(['auto', 'light', 'dark']),
   latinFont: new Set(['claude', 'system']),
   cjkFont: new Set(['serif', 'sans', 'wenkai', 'system']),
-  loaderStyle: new Set(['spark', 'dots']),
+  loaderStyle: new Set(['spark', 'quiet', 'dots']),
   locale: new Set(['zh-CN', 'en']),
   homeMode: new Set(['minimal', 'capsule', 'expanded']),
 };

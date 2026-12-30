@@ -162,10 +162,10 @@ function createSettingsPanel(registry) {
     card.appendChild(
       buildRow(
         isZh ? '思考加载图标' : 'Thinking Loader',
-        isZh ? '官方 Claude 旋转呼吸星芒（默认）或 四车道律动圆点，右侧同步显示流光状态文字' : 'Official rotating Claude Starburst or 4-lane kinetic dots beside shimmer status text',
+        isZh ? '官方 Claude 原版品牌星芒（默认）、官方静默三点波浪 或 四车道律动圆点' : 'Authentic Anthropic Claude Starburst (default), CDS Quiet Dots, or 4-lane Kinetic Dots',
         buildSegmented(
           'loaderStyle',
-          isZh ? [['spark', 'Claude 星芒'], ['dots', '律动圆点']] : [['spark', 'Claude Spark'], ['dots', 'Kinetic Dots']],
+          isZh ? [['spark', 'Claude 星芒'], ['quiet', '静默三点'], ['dots', '律动圆点']] : [['spark', 'Claude Spark'], ['quiet', 'Quiet Dots'], ['dots', 'Kinetic Dots']],
           cfg.loaderStyle || 'spark',
         ),
       ),

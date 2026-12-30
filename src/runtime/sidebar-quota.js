@@ -12,7 +12,7 @@ function createSidebarQuota(registry) {
   brandBar.id = 'ag-claude-brand-bar';
   brandBar.innerHTML =
     claudeSparkSvg('ag-brand-spark') +
-    '<span class="ag-brand-word">Claude</span>';
+    claudeWordmarkSvg('ag-brand-word-svg');
 
   function restoreHiddenLogo() {
     const branded = document.querySelectorAll('[data-ag-claude-brand="1"]');

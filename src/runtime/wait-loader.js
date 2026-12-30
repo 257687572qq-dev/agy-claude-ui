@@ -120,11 +120,11 @@ function createWaitLoader(registry) {
     box.style.willChange = 'transform';
     markPluginEl(box);
 
-    // Official Anthropic Claude 12-Ray Starburst Spinner (default `spark` mode)
-    const sparkWrap = document.createElement('div');
-    sparkWrap.className = 'ag-wait-spark-wrap';
-    sparkWrap.innerHTML = claudeSparkSvg('ag-wait-spark');
-    box.appendChild(sparkWrap);
+    // Official @ant/desktop .timeline-quiet-dots (optional `quiet` mode)
+    const quietDots = document.createElement('div');
+    quietDots.className = 'ag-wait-quiet-dots';
+    quietDots.innerHTML = '<span></span><span></span><span></span>';
+    box.appendChild(quietDots);
 
     const laneEls = [];
     const laneDots = [];
@@ -394,8 +394,9 @@ function createWaitLoader(registry) {
     }, MORPH_MS);
   }
 
-  function isDotsLoaderMode() {
-    return Boolean(document.documentElement && document.documentElement.getAttribute('data-ag-loader') === 'dots');
+  function needsOverlayMode() {
+    const mode = document.documentElement && document.documentElement.getAttribute('data-ag-loader');
+    return mode === 'dots' || mode === 'quiet';
   }
 
   function scanTargets() {
@@ -410,8 +411,8 @@ function createWaitLoader(registry) {
       return;
     }
     purgeForeignOverlays();
-    // In default 'spark' mode, pure-CSS Frame-0 ::before handles the Claude Starburst with 0ms lag and 0 JS timers
-    if (!isSkinActive() || document.hidden || !isDotsLoaderMode()) {
+    // In default 'spark' mode, pure-CSS Frame-0 ::before handles the official Claude Starburst with 0ms lag & 0 JS timers
+    if (!isSkinActive() || document.hidden || !needsOverlayMode()) {
       if (rafId) {
         window.cancelAnimationFrame(rafId);
         rafId = 0;
@@ -564,7 +565,7 @@ function createWaitLoader(registry) {
 
   function ensureLoop() {
     if (isStaleInstance()) return;
-    if (!isDotsLoaderMode()) {
+    if (!needsOverlayMode()) {
       if (overlays.size > 0) scanTargets();
       return;
     }

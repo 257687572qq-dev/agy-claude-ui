@@ -99,18 +99,22 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(button[aria-labe
   box-shadow: var(--cds-shadow-popover) !important;
 }
 
-/* Official Claude Terracotta Send Button (32x32 rounded-10px, active squish) */
+/* Official Claude Terracotta Send Button (8px radius + active scale-0.95 spring squish from @ant/cds) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.agy-send-button, [data-testid="send-button"], [data-testid="input-send-button"], .surface-composer-card button[aria-label*="Send"], .surface-composer-card button[aria-label*="发送"]) {
   background-color: var(--cds-accent) !important;
   color: #FFFFFF !important;
-  border-radius: 10px !important;
+  border-radius: 8px !important;
   border: none !important;
   box-shadow: none !important;
-  transition: background-color 140ms ease, transform 100ms ease !important;
+  transition: background-color 140ms ease, transform 120ms cubic-bezier(0.34, 1.3, 0.64, 1) !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.agy-send-button, [data-testid="send-button"], [data-testid="input-send-button"]):hover:not(:disabled) {
-  background-color: var(--cds-accent-hover) !important;
+  background-color: #CC5A36 !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.agy-send-button, [data-testid="send-button"], [data-testid="input-send-button"]):active:not(:disabled) {
+  transform: scale(0.95) !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.agy-send-button, [data-testid="send-button"], [data-testid="input-send-button"]):disabled {
@@ -119,17 +123,20 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.agy-send-button
   opacity: 0.65 !important;
 }
 
-/* Official Claude Desktop Stop / Cancel Generating Button: deep warm charcoal rounded-9px with crisp light square (zero bg-red-500 clash) */
+/* Official Claude Desktop Stop / Cancel Generating Button: deep warm charcoal rounded-8px with crisp light square */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="input-cancel-button"], .agy-stop-button) {
   background-color: var(--cds-text-primary) !important;
   border: none !important;
-  border-radius: 9px !important;
+  border-radius: 8px !important;
   color: var(--cds-bg-surface) !important;
   box-shadow: none !important;
-  transition: opacity 120ms ease, transform 100ms ease !important;
+  transition: opacity 120ms ease, transform 120ms cubic-bezier(0.34, 1.3, 0.64, 1) !important;
 }
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="input-cancel-button"], .agy-stop-button):hover {
   opacity: 0.86 !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="input-cancel-button"], .agy-stop-button):active {
+  transform: scale(0.95) !important;
 }
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="input-cancel-button"], .agy-stop-button) :is(span, div) {
   background-color: var(--cds-bg-surface) !important;
@@ -266,10 +273,10 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) pre:has(.md-code-sur
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.md-code-surface, [data-markdown-root] pre:not(:has(.md-code-surface)), .agy-markdown pre:not(:has(.md-code-surface)), .prose pre:not(:has(.md-code-surface))) {
   background-color: var(--cds-bg-code) !important;
-  border: 1px solid var(--cds-border-default) !important;
-  border-radius: 12px !important;
+  border: 0.5px solid var(--cds-border-default) !important;
+  border-radius: 10px !important;
   font-size: 13px !important;
-  line-height: 1.58 !important;
+  line-height: 1.56 !important;
   box-shadow: none !important;
 }
 

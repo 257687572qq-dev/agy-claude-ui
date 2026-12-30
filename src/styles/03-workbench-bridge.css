@@ -194,6 +194,15 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="app-lo
   height: 17px;
   color: var(--cds-clay, #D97757);
   flex-shrink: 0;
+  display: block;
+}
+
+#ag-claude-brand-bar .ag-brand-word-svg {
+  height: 14.5px;
+  width: auto;
+  color: var(--cds-text-primary);
+  display: block;
+  flex-shrink: 0;
 }
 
 #ag-claude-brand-bar .ag-brand-word {
@@ -225,6 +234,11 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) .agy-aux-tab:is([dat
   color: var(--cds-text-primary) !important;
 }
 
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-aux-pane-focus-scope="true"] {
+  background-color: var(--cds-bg-canvas) !important;
+  border-left: 1px solid var(--cds-border-subtle) !important;
+}
+
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-aux-pane-focus-scope="true"] [data-testid="breadcrumb-segment"]:first-child {
   padding-left: 6px !important;
 }
@@ -246,7 +260,11 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="ne
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="sidebar-navigation-items"] > a[href="/"] svg {
-  color: var(--cds-accent) !important;
+  color: var(--cds-text-secondary) !important;
+  transition: color 120ms ease !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="sidebar-navigation-items"] > a[href="/"]:hover svg {
+  color: var(--cds-text-primary) !important;
 }
 
 /* Sidebar Section Headers (Pinned / Recents) */
@@ -257,13 +275,14 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="sectio
   letter-spacing: 0.01em !important;
 }
 
-/* Sidebar Conversation Rows */
+/* Sidebar Conversation Rows (Exact Official Claude Desktop 13px / 18px compact rhythm) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conversation-row-sidebar"] {
   border-radius: 8px !important;
-  font-size: 13.5px !important;
-  line-height: 20px !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
   font-weight: 400 !important;
   color: var(--cds-text-secondary) !important;
+  gap: 8px !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conversation-row-sidebar"]:hover {
@@ -271,12 +290,14 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conver
   color: var(--cds-text-primary) !important;
 }
 
-/* Soften sidebar row timestamps ("2小时", "2天") with clean breathing room */
+/* Soften sidebar row timestamps ("2小时", "2天") with guaranteed >= 10px breathing clearance */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conversation-row-sidebar"] .agy-row-status {
   color: var(--cds-text-muted) !important;
-  opacity: 0.78;
+  opacity: 0.72;
   font-size: 11.5px !important;
-  padding-left: 8px !important;
+  flex-shrink: 0 !important;
+  padding-left: 4px !important;
+  margin-left: 4px !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(

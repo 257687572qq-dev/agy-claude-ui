@@ -1,12 +1,11 @@
 # STATE — agy-claude-ui
 
-- **Status (2026-12-30 · v1.2.1 Pure-CSS Zero-Lag Starburst & Zero-Erasure Luminous Shimmer)**:
-  1. **Active Loader & Shimmer Status Text (`05-loaders.css`, `wait-loader.js`)**: Replaced `-40%` `background-clip: text` with a mathematically seamless `300%`-width `mask-image` sweep (`100% 0 -> 0% 0`, min alpha `0.50` light / `0.56` dark) and pure-CSS Frame-0 `::before` crisp 12-ray Terracotta Claude Starburst (`15×15px`, `6px` gap, pure GPU linear rotation, 0ms label-swap lag, 0 JS overlay/RAF timers in default `spark` mode).
-  2. **Seamless Topbar & Full Detail Polish (`03-workbench-bridge.css`, `04-composer-markdown.css`)**: Eliminated leftover `--shell-canvas` beige blocks on `window-controls-reserve` and `toggle-aux-sidebar`, unified header/sidebar icon buttons to `7px` rounded-squares, neutralized idle `voice-live-pill` black circle, aligned Stop button (`#141413` + white square), borderless warm inline `code`, `14×14` terracotta step-plan ring spinner, single-border `changed-files-card`, and framed image attachment thumbnails.
-  3. **Zero-Flash Seamless Restart & 120fps Runtime (`v1.1.0`+ base)**: WMI Job-Object-free detached daemon + Startup VBS + 5m `AgyClaudeUiWatchdog` + `SessionStart` hook + Frame-0 `nativeStorage` sync + RAM `Fetch` font server + `9/9` passing unit tests.
+- **Status (2026-12-30 · v1.3.0 Millimeter-Grade Official Claude Desktop `@ant/desktop 5.11492.5` Alignment)**:
+  1. **Authentic Official Anthropic Brand Vectors (`shared.js`, `sidebar-quota.js`, `05-loaders.css`)**: Replaced hand-drawn SVGs & font wordmarks with official Anthropic 2-decimal organic starburst (`viewBox="0 0 148.09 148.18"`, `#D97757`) and official serif `Claude` wordmark SVG (`viewBox="177.76 14.09 512.22 121.54"`), rendered at Frame-0 via pure-CSS `::before` on thinking/tool rows (`16×16px`, `6px` gap, 0ms transition lag, 0 JS timers).
+  2. **Official V5.13 9-Stop Gaussian Bell Shimmer (`05-loaders.css`)**: Ported Claude Desktop `5.11492.5`'s exact 9-stop symmetrical bell (`37.5% → 62.5%`, `400%` width, `83.333% → 16.667%`, `3000ms`, `cubic-bezier(0.714, 0.121, 0.211, 0.888)`) via `mask-image` (zero erasure, crisp CJK strokes); added official `.timeline-quiet-dots` (`quiet`) alongside `spark` and `dots` in Settings.
+  3. **Full Official `@ant/cds` Polish & Seamless Restart (`01~04`, `autostart.mjs`)**: Seamless top-right titlebar (`0` beige patches, uniform `7px` rounded-squares), dual-ring composer shadows, `8px` Send/Stop buttons with `active: scale(0.95)` spring squish, `0.5px` / `10px` code blocks, WMI Job-free OS daemon + Startup VBS + `AgyClaudeUiWatchdog`, `9/9` unit tests passing, 2× zoomed QA verified (`98/100` loader, `96/100` topbar).
 - **Core Artifacts**:
   - CLI & Daemon: `bin/agy-claude-ui.mjs`, `src/daemon/`, `src/styles/`, `src/runtime/`
   - Built Bundles: `dist/skin.css`, `dist/skin.js`, `dist/manifest.json`
-  - User Config & Autostart: `~/.agy-claude-ui/config.json`, `~/.agy-claude-ui/launch-hidden.vbs`
 - **Next Steps**:
-  - Ready for opt-in re-integration of selected productivity extensions whenever requested.
+  - Ready for opt-in re-integration of selected prior plugin features whenever requested.

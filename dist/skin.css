@@ -268,10 +268,10 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) {
   --cds-warning: #9A6A0B;
   --cds-error: #C4352F;
 
-  /* Official @ant/cds Dual-Ring & Diffused Warm Popover Shadows */
-  --cds-shadow-composer: 0 4px 20px rgba(20, 20, 19, 0.04), 0 1px 2px rgba(20, 20, 19, 0.025);
-  --cds-shadow-composer-hover: 0 6px 24px rgba(20, 20, 19, 0.065), 0 1px 3px rgba(20, 20, 19, 0.035);
-  --cds-shadow-composer-focus: 0 6px 26px rgba(20, 20, 19, 0.08), 0 1px 3px rgba(20, 20, 19, 0.04);
+  /* Official @ant/cds 3-State Dual-Ring Composer & Diffused Popover Shadows */
+  --cds-shadow-composer: 0 4px 20px rgba(0, 0, 0, 0.035), 0 1px 2px rgba(20, 20, 19, 0.02);
+  --cds-shadow-composer-hover: 0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(20, 20, 19, 0.03);
+  --cds-shadow-composer-focus: 0 4px 24px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(20, 20, 19, 0.04);
   --cds-shadow-popover: 0 10px 28px -4px rgba(20, 20, 19, 0.085), 0 2px 6px -1px rgba(20, 20, 19, 0.04);
   --cds-shadow-card: var(--cds-shadow-composer);
 
@@ -660,6 +660,15 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="app-lo
   height: 17px;
   color: var(--cds-clay, #D97757);
   flex-shrink: 0;
+  display: block;
+}
+
+#ag-claude-brand-bar .ag-brand-word-svg {
+  height: 14.5px;
+  width: auto;
+  color: var(--cds-text-primary);
+  display: block;
+  flex-shrink: 0;
 }
 
 #ag-claude-brand-bar .ag-brand-word {
@@ -691,6 +700,11 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) .agy-aux-tab:is([dat
   color: var(--cds-text-primary) !important;
 }
 
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-aux-pane-focus-scope="true"] {
+  background-color: var(--cds-bg-canvas) !important;
+  border-left: 1px solid var(--cds-border-subtle) !important;
+}
+
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-aux-pane-focus-scope="true"] [data-testid="breadcrumb-segment"]:first-child {
   padding-left: 6px !important;
 }
@@ -712,7 +726,11 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="ne
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="sidebar-navigation-items"] > a[href="/"] svg {
-  color: var(--cds-accent) !important;
+  color: var(--cds-text-secondary) !important;
+  transition: color 120ms ease !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="sidebar-navigation-items"] > a[href="/"]:hover svg {
+  color: var(--cds-text-primary) !important;
 }
 
 /* Sidebar Section Headers (Pinned / Recents) */
@@ -723,13 +741,14 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="sectio
   letter-spacing: 0.01em !important;
 }
 
-/* Sidebar Conversation Rows */
+/* Sidebar Conversation Rows (Exact Official Claude Desktop 13px / 18px compact rhythm) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conversation-row-sidebar"] {
   border-radius: 8px !important;
-  font-size: 13.5px !important;
-  line-height: 20px !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
   font-weight: 400 !important;
   color: var(--cds-text-secondary) !important;
+  gap: 8px !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conversation-row-sidebar"]:hover {
@@ -737,12 +756,14 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conver
   color: var(--cds-text-primary) !important;
 }
 
-/* Soften sidebar row timestamps ("2小时", "2天") with clean breathing room */
+/* Soften sidebar row timestamps ("2小时", "2天") with guaranteed >= 10px breathing clearance */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conversation-row-sidebar"] .agy-row-status {
   color: var(--cds-text-muted) !important;
-  opacity: 0.78;
+  opacity: 0.72;
   font-size: 11.5px !important;
-  padding-left: 8px !important;
+  flex-shrink: 0 !important;
+  padding-left: 4px !important;
+  margin-left: 4px !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(
@@ -963,18 +984,22 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(button[aria-labe
   box-shadow: var(--cds-shadow-popover) !important;
 }
 
-/* Official Claude Terracotta Send Button (32x32 rounded-10px, active squish) */
+/* Official Claude Terracotta Send Button (8px radius + active scale-0.95 spring squish from @ant/cds) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.agy-send-button, [data-testid="send-button"], [data-testid="input-send-button"], .surface-composer-card button[aria-label*="Send"], .surface-composer-card button[aria-label*="发送"]) {
   background-color: var(--cds-accent) !important;
   color: #FFFFFF !important;
-  border-radius: 10px !important;
+  border-radius: 8px !important;
   border: none !important;
   box-shadow: none !important;
-  transition: background-color 140ms ease, transform 100ms ease !important;
+  transition: background-color 140ms ease, transform 120ms cubic-bezier(0.34, 1.3, 0.64, 1) !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.agy-send-button, [data-testid="send-button"], [data-testid="input-send-button"]):hover:not(:disabled) {
-  background-color: var(--cds-accent-hover) !important;
+  background-color: #CC5A36 !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.agy-send-button, [data-testid="send-button"], [data-testid="input-send-button"]):active:not(:disabled) {
+  transform: scale(0.95) !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.agy-send-button, [data-testid="send-button"], [data-testid="input-send-button"]):disabled {
@@ -983,17 +1008,20 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.agy-send-button
   opacity: 0.65 !important;
 }
 
-/* Official Claude Desktop Stop / Cancel Generating Button: deep warm charcoal rounded-9px with crisp light square (zero bg-red-500 clash) */
+/* Official Claude Desktop Stop / Cancel Generating Button: deep warm charcoal rounded-8px with crisp light square */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="input-cancel-button"], .agy-stop-button) {
   background-color: var(--cds-text-primary) !important;
   border: none !important;
-  border-radius: 9px !important;
+  border-radius: 8px !important;
   color: var(--cds-bg-surface) !important;
   box-shadow: none !important;
-  transition: opacity 120ms ease, transform 100ms ease !important;
+  transition: opacity 120ms ease, transform 120ms cubic-bezier(0.34, 1.3, 0.64, 1) !important;
 }
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="input-cancel-button"], .agy-stop-button):hover {
   opacity: 0.86 !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="input-cancel-button"], .agy-stop-button):active {
+  transform: scale(0.95) !important;
 }
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="input-cancel-button"], .agy-stop-button) :is(span, div) {
   background-color: var(--cds-bg-surface) !important;
@@ -1130,10 +1158,10 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) pre:has(.md-code-sur
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.md-code-surface, [data-markdown-root] pre:not(:has(.md-code-surface)), .agy-markdown pre:not(:has(.md-code-surface)), .prose pre:not(:has(.md-code-surface))) {
   background-color: var(--cds-bg-code) !important;
-  border: 1px solid var(--cds-border-default) !important;
-  border-radius: 12px !important;
+  border: 0.5px solid var(--cds-border-default) !important;
+  border-radius: 10px !important;
   font-size: 13px !important;
-  line-height: 1.58 !important;
+  line-height: 1.56 !important;
   box-shadow: none !important;
 }
 
@@ -1246,23 +1274,24 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([role="menu"], [
   }
 }
 
-/* Seamless 300%-width sheen: at 100% visible slice is [66.7%..100%] (base);
- * at 0% visible slice is [0%..33.3%] (identical base). Highlight stays strictly inside [36%..64%]
- * so text is 100% covered on every frame (zero erasure, zero stall, zero hard loop cut). */
+/* Official Claude Desktop 5.11492.5 V5.13 Shimmer Timing (400% width, 83.333% -> 16.667%):
+ * At 83.333% visible slice is [62.5%..87.5%] (100% solid base); at 16.667% visible slice is [12.5%..37.5%] (100% solid base).
+ * The 9-stop Gaussian bell (37.5%..62.5%) enters and exits millimeter-flush with ZERO erasure and ZERO loop snap. */
 @keyframes ag-cds-shimmer-sweep {
-  0% {
-    -webkit-mask-position: 100% 0;
-    mask-position: 100% 0;
-    background-position: 100% 0;
+  0%, 15% {
+    -webkit-mask-position: 83.333% 0;
+    mask-position: 83.333% 0;
+    background-position: 83.333% 0;
+    animation-timing-function: cubic-bezier(0.714, 0.121, 0.211, 0.888);
   }
-  100% {
-    -webkit-mask-position: 0% 0;
-    mask-position: 0% 0;
-    background-position: 0% 0;
+  85%, 100% {
+    -webkit-mask-position: 16.667% 0;
+    mask-position: 16.667% 0;
+    background-position: 16.667% 0;
   }
 }
 
-/* Pure GPU rotation without fractional scale() subpixel blur */
+/* Official Claude organic starburst spin (pure GPU rotation, zero fractional scale blur) */
 @keyframes ag-claude-spark-spin {
   0% {
     transform: rotate(0deg);
@@ -1270,6 +1299,14 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([role="menu"], [
   100% {
     transform: rotate(360deg);
   }
+}
+
+/* Official @ant/desktop v2.37337 .timeline-quiet-dots wave */
+@keyframes ag-timeline-quiet-dot {
+  0%, 8% { opacity: 0.22; transform: translateY(1.5px); }
+  22% { opacity: 1; transform: translateY(-2px); }
+  36%, 70% { opacity: 0.85; transform: translateY(0); }
+  90%, 100% { opacity: 0.22; transform: translateY(0); }
 }
 
 @keyframes ag-step-ring-spin {
@@ -1358,12 +1395,12 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) .animate-shimmer-tex
   -webkit-text-fill-color: inherit !important;
 }
 
-/* Frame-0 reserved 21px slot (15px starburst + 6px tight Claude gap) on all non-excluded thinking/tool shimmers */
+/* Frame-0 reserved 22px slot (16px authentic Anthropic Starburst + 6px Claude gap) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) .animate-shimmer-text:not([data-testid="feed-card-now-doing"]):not([data-testid="idle-status-text"]):not([data-testid="voice-transcript-summary-pending"]):not([data-ag-no-wait-icon="1"]) {
   position: relative !important;
   display: inline-block !important;
   vertical-align: middle !important;
-  padding-left: 21px !important;
+  padding-left: 22px !important;
   box-sizing: border-box !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
@@ -1392,26 +1429,26 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(svg, img, span:h
   content: none !important;
 }
 
-/* Default Mode ('spark'): Pure-CSS Frame-0 Crisp 12-Ray Terracotta Claude Starburst (optically sharp at 15px) */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-loader="dots"]) .animate-shimmer-text:not([data-testid="feed-card-now-doing"]):not([data-testid="idle-status-text"]):not([data-testid="voice-transcript-summary-pending"]):not([data-ag-no-wait-icon="1"])::before {
+/* Default Mode ('spark'): 100% REAL Official Anthropic Claude Starburst SVG (dsh_claude-mark-clay.svg, Frame-0 pure CSS) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-loader="dots"]):not([data-ag-loader="quiet"]) .animate-shimmer-text:not([data-testid="feed-card-now-doing"]):not([data-testid="idle-status-text"]):not([data-testid="voice-transcript-summary-pending"]):not([data-ag-no-wait-icon="1"])::before {
   content: "" !important;
   position: absolute !important;
   left: 0 !important;
   top: 50% !important;
-  width: 15px !important;
-  height: 15px !important;
-  margin-top: -7.5px !important;
+  width: 16px !important;
+  height: 16px !important;
+  margin-top: -8px !important;
   pointer-events: none !important;
   background-repeat: no-repeat !important;
   background-position: center !important;
-  background-size: 15px 15px !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D97757' stroke-width='1.85' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='2.1' fill='%23D97757' stroke='none'/%3E%3Cpath d='M12 2.4V7.4M12 16.6V21.6M2.4 12H7.4M16.6 12H21.6M5.2 5.2L8.7 8.7M15.3 15.3L18.8 18.8M18.8 5.2L15.3 8.7M8.7 15.3L5.2 18.8'/%3E%3Cpath stroke-width='1.5' d='M16.5 3.8L14.3 7.8M9.7 16.2L7.5 20.2M20.2 7.5L16.2 9.7M7.8 14.3L3.8 16.5M20.2 16.5L16.2 14.3M7.8 9.7L3.8 7.5M16.5 20.2L14.3 16.2M9.7 7.8L7.5 3.8'/%3E%3C/svg%3E") !important;
+  background-size: 16px 16px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 148.09 148.18'%3E%3Cg transform='translate(-75.96,-223.53)'%3E%3Cpath fill='%23D97757' d='m 105.01,322.07 29.14,-16.35 0.49,-1.42 -0.49,-0.79 h -1.42 l -4.87,-0.3 -16.65,-0.45 -14.44,-0.6 -13.99,-0.75 -3.52,-0.75 -3.3,-4.35 0.34,-2.17 2.96,-1.99 4.24,0.37 9.37,0.64 14.06,0.97 10.2,0.6 15.11,1.57 h 2.4 l 0.34,-0.97 -0.82,-0.6 -0.64,-0.6 -14.55,-9.86 -15.75,-10.42 -8.25,-6 -4.46,-3.04 -2.25,-2.85 -0.97,-6.22 4.05,-4.46 5.44,0.37 1.39,0.37 5.51,4.24 11.77,9.11 15.37,11.32 2.25,1.87 0.9,-0.64 0.11,-0.45 -1.01,-1.69 -8.36,-15.11 -8.92,-15.37 -3.97,-6.37 -1.05,-3.82 c -0.37,-1.57 -0.64,-2.89 -0.64,-4.5 l 4.61,-6.26 2.55,-0.82 6.15,0.82 2.59,2.25 3.82,8.74 6.19,13.76 9.6,18.71 2.81,5.55 1.5,5.14 0.56,1.57 h 0.97 v -0.9 l 0.79,-10.54 1.46,-12.94 1.42,-16.65 0.49,-4.69 2.32,-5.62 4.61,-3.04 3.6,1.72 2.96,4.24 -0.41,2.74 -1.76,11.44 -3.45,17.92 -2.25,12 h 1.31 l 1.5,-1.5 6.07,-8.06 10.2,-12.75 4.5,-5.06 5.25,-5.59 3.37,-2.66 h 6.37 l 4.69,6.97 -2.1,7.2 -6.56,8.32 -5.44,7.05 -7.8,10.5 -4.87,8.4 0.45,0.67 1.16,-0.11 17.62,-3.75 9.52,-1.72 11.36,-1.95 5.14,2.4 0.56,2.44 -2.02,4.99 -12.15,3 -14.25,2.85 -21.22,5.02 -0.26,0.19 0.3,0.37 9.56,0.9 4.09,0.22 h 10.01 l 18.64,1.39 4.87,3.22 2.92,3.94 -0.49,3 -7.5,3.82 -10.12,-2.4 -23.62,-5.62 -8.1,-2.02 h -1.12 v 0.67 l 6.75,6.6 12.37,11.17 15.49,14.4 0.79,3.56 -1.99,2.81 -2.1,-0.3 -13.61,-10.24 -5.25,-4.61 -11.89,-10.01 h -0.79 v 1.05 l 2.74,4.01 14.47,21.75 0.75,6.67 -1.05,2.17 -3.75,1.31 -4.12,-0.75 -8.47,-11.89 -8.74,-13.39 -7.05,-12 -0.86,0.49 -4.16,44.81 -1.95,2.29 -4.5,1.72 -3.75,-2.85 -1.99,-4.61 1.99,-9.11 2.4,-11.89 1.95,-9.45 1.76,-11.74 1.05,-3.9 -0.07,-0.26 -0.86,0.11 -8.85,12.15 -13.46,18.19 -10.65,11.4 -2.55,1.01 -4.42,-2.29 0.41,-4.09 2.47,-3.64 14.74,-18.75 8.89,-11.62 5.74,-6.71 -0.04,-0.97 h -0.34 l -39.15,25.42 -6.97,0.9 -3,-2.81 0.37,-4.61 1.42,-1.5 11.77,-8.1 -0.04,0.04 z'/%3E%3C/g%3E%3C/svg%3E") !important;
   transform-origin: 50% 50% !important;
-  animation: ag-claude-spark-spin 4200ms linear infinite var(--ag-wait-play-state, running) !important;
+  animation: ag-claude-spark-spin 4800ms linear infinite var(--ag-wait-play-state, running) !important;
   will-change: transform;
 }
 
-/* Neutralize Antigravity's native 400% reverse-translate marquee track so text never clips or jitters */
+/* Official Claude Desktop V5.13 9-Stop Gaussian Bell Shimmer (5.11492.5: 37.5% -> 41% -> 44% -> 47% -> 50% -> 53% -> 56% -> 59% -> 62.5%) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) .animate-shimmer-text > .shimmer-text-mask {
   display: inline-block !important;
   position: static !important;
@@ -1422,59 +1459,75 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) .animate-shimmer-tex
   vertical-align: top !important;
   transform: none !important;
   will-change: mask-position;
-  /* Light mode: smooth luminous warm-parchment light sheen (0.94 base -> 0.50 pearl glint -> 0.94 base, crisp on thin CJK strokes) */
+  /* Light mode 9-stop Gaussian bell (base alpha 0.94 -> peak alpha 0.48 luminous pearl sheen, 100% legible on CJK) */
   -webkit-mask-image: linear-gradient(
-    110deg,
+    115deg,
     rgba(0, 0, 0, 0.94) 0%,
-    rgba(0, 0, 0, 0.94) 37%,
-    rgba(0, 0, 0, 0.74) 44%,
-    rgba(0, 0, 0, 0.50) 50%,
-    rgba(0, 0, 0, 0.74) 56%,
-    rgba(0, 0, 0, 0.94) 63%,
+    rgba(0, 0, 0, 0.94) 37.5%,
+    rgba(0, 0, 0, 0.87) 41%,
+    rgba(0, 0, 0, 0.73) 44%,
+    rgba(0, 0, 0, 0.56) 47%,
+    rgba(0, 0, 0, 0.48) 50%,
+    rgba(0, 0, 0, 0.56) 53%,
+    rgba(0, 0, 0, 0.73) 56%,
+    rgba(0, 0, 0, 0.87) 59%,
+    rgba(0, 0, 0, 0.94) 62.5%,
     rgba(0, 0, 0, 0.94) 100%
   ) !important;
   mask-image: linear-gradient(
-    110deg,
+    115deg,
     rgba(0, 0, 0, 0.94) 0%,
-    rgba(0, 0, 0, 0.94) 37%,
-    rgba(0, 0, 0, 0.74) 44%,
-    rgba(0, 0, 0, 0.50) 50%,
-    rgba(0, 0, 0, 0.74) 56%,
-    rgba(0, 0, 0, 0.94) 63%,
+    rgba(0, 0, 0, 0.94) 37.5%,
+    rgba(0, 0, 0, 0.87) 41%,
+    rgba(0, 0, 0, 0.73) 44%,
+    rgba(0, 0, 0, 0.56) 47%,
+    rgba(0, 0, 0, 0.48) 50%,
+    rgba(0, 0, 0, 0.56) 53%,
+    rgba(0, 0, 0, 0.73) 56%,
+    rgba(0, 0, 0, 0.87) 59%,
+    rgba(0, 0, 0, 0.94) 62.5%,
     rgba(0, 0, 0, 0.94) 100%
   ) !important;
-  -webkit-mask-size: 300% 100% !important;
-  mask-size: 300% 100% !important;
+  -webkit-mask-size: 400% 100% !important;
+  mask-size: 400% 100% !important;
   -webkit-mask-repeat: no-repeat !important;
   mask-repeat: no-repeat !important;
-  -webkit-mask-position: 100% 0;
-  mask-position: 100% 0;
-  animation: ag-cds-shimmer-sweep 2100ms cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
+  -webkit-mask-position: 83.333% 0;
+  mask-position: 83.333% 0;
+  animation: ag-cds-shimmer-sweep 3000ms linear infinite !important;
 }
 
-/* Dark mode: silky bright ivory highlight crest (0.56 muted -> 1.00 warm ivory -> 0.56 muted) */
+/* Dark mode: Official 9-stop Gaussian bell brightening 0.56 muted -> 1.00 warm ivory */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]):is([data-ag-theme="dark"], .dark, :has(> body.dark), :has(> body.theme-dark), [data-ag-preset="claude-warm"]) .animate-shimmer-text {
   color: #ECEAE2 !important;
 }
 html:not([data-ag-disabled]):not([data-ag-preset="native"]):is([data-ag-theme="dark"], .dark, :has(> body.dark), :has(> body.theme-dark), [data-ag-preset="claude-warm"]) .animate-shimmer-text > .shimmer-text-mask {
   -webkit-mask-image: linear-gradient(
-    110deg,
+    115deg,
     rgba(0, 0, 0, 0.56) 0%,
-    rgba(0, 0, 0, 0.56) 37%,
-    rgba(0, 0, 0, 0.80) 44%,
+    rgba(0, 0, 0, 0.56) 37.5%,
+    rgba(0, 0, 0, 0.63) 41%,
+    rgba(0, 0, 0, 0.76) 44%,
+    rgba(0, 0, 0, 0.93) 47%,
     rgba(0, 0, 0, 1) 50%,
-    rgba(0, 0, 0, 0.80) 56%,
-    rgba(0, 0, 0, 0.56) 63%,
+    rgba(0, 0, 0, 0.93) 53%,
+    rgba(0, 0, 0, 0.76) 56%,
+    rgba(0, 0, 0, 0.63) 59%,
+    rgba(0, 0, 0, 0.56) 62.5%,
     rgba(0, 0, 0, 0.56) 100%
   ) !important;
   mask-image: linear-gradient(
-    110deg,
+    115deg,
     rgba(0, 0, 0, 0.56) 0%,
-    rgba(0, 0, 0, 0.56) 37%,
-    rgba(0, 0, 0, 0.80) 44%,
+    rgba(0, 0, 0, 0.56) 37.5%,
+    rgba(0, 0, 0, 0.63) 41%,
+    rgba(0, 0, 0, 0.76) 44%,
+    rgba(0, 0, 0, 0.93) 47%,
     rgba(0, 0, 0, 1) 50%,
-    rgba(0, 0, 0, 0.80) 56%,
-    rgba(0, 0, 0, 0.56) 63%,
+    rgba(0, 0, 0, 0.93) 53%,
+    rgba(0, 0, 0, 0.76) 56%,
+    rgba(0, 0, 0, 0.63) 59%,
+    rgba(0, 0, 0, 0.56) 62.5%,
     rgba(0, 0, 0, 0.56) 100%
   ) !important;
 }
@@ -1500,23 +1553,25 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) .animate-shimmer-tex
 /* 1-layer fallback when .animate-shimmer-text renders direct text without .shimmer-text-mask */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) .animate-shimmer-text:not(:has(.shimmer-text-mask)) {
   background-image: linear-gradient(
-    110deg,
-    var(--cds-shimmer-ink, #6B6961) 0%,
-    var(--cds-shimmer-ink, #6B6961) 37%,
+    115deg,
+    var(--cds-shimmer-ink, #5E5C56) 0%,
+    var(--cds-shimmer-ink, #5E5C56) 37.5%,
+    color-mix(in srgb, var(--cds-shimmer-peak, #BDBAB0) 46%, var(--cds-shimmer-ink, #5E5C56)) 44%,
     var(--cds-shimmer-peak, #BDBAB0) 50%,
-    var(--cds-shimmer-ink, #6B6961) 63%,
-    var(--cds-shimmer-ink, #6B6961) 100%
+    color-mix(in srgb, var(--cds-shimmer-peak, #BDBAB0) 46%, var(--cds-shimmer-ink, #5E5C56)) 56%,
+    var(--cds-shimmer-ink, #5E5C56) 62.5%,
+    var(--cds-shimmer-ink, #5E5C56) 100%
   ) !important;
-  background-size: 300% 100% !important;
+  background-size: 400% 100% !important;
   background-repeat: no-repeat !important;
-  background-position: 100% 0;
+  background-position: 83.333% 0;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
-  animation: ag-cds-shimmer-sweep 2100ms cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
+  animation: ag-cds-shimmer-sweep 3000ms linear infinite !important;
 }
 
-/* Optional 4-Lane Kinetic Dots overlay slot (ONLY active when user selects loaderStyle='dots') */
+/* Optional Overlay Slot: Official .timeline-quiet-dots (`quiet`) OR 4-Lane Kinetic Dots (`dots`) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-ag-wait-overlay="1"] {
   position: fixed;
   width: 18px;
@@ -1530,9 +1585,33 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-ag-wait-overla
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-ag-wait-overlay="1"]:not([data-ag-wait-gen]),
-html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-loader="dots"]) [data-ag-wait-overlay="1"] {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-loader="dots"]):not([data-ag-loader="quiet"]) [data-ag-wait-overlay="1"] {
   display: none !important;
 }
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .ag-wait-quiet-dots {
+  display: none;
+  align-items: center;
+  gap: 3.5px;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-loader="quiet"] .ag-wait-quiet-dots {
+  display: inline-flex;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-loader="quiet"] .ag-wait-lane {
+  display: none !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .ag-wait-quiet-dots > span {
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background-color: var(--cds-clay, #D97757);
+  animation: ag-timeline-quiet-dot 1900ms cubic-bezier(0.4, 0, 0.2, 1) infinite var(--ag-wait-play-state, running);
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .ag-wait-quiet-dots > span:nth-child(2) { animation-delay: 150ms; }
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .ag-wait-quiet-dots > span:nth-child(3) { animation-delay: 300ms; }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) .ag-wait-lane {
   position: absolute;
