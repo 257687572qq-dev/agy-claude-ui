@@ -4,7 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { aggregateTokenAnalytics, buildHeatmap26Weeks, buildUsageLimits } from '../src/daemon/analytics.mjs';
-import { isCandidateShellTarget } from '../src/daemon/cdp-client.mjs';
+import { buildHiddenVbsContent } from '../src/daemon/autostart.mjs';
+import { compileBootstrapExpression, isCandidateShellTarget } from '../src/daemon/cdp-client.mjs';
+import { composePayload } from '../src/daemon/daemon.mjs';
+import { loadServeableFontBundle } from '../src/daemon/font-bridge.mjs';
 import { loadZhCnPayload } from '../src/daemon/i18n-builder.mjs';
 import { readDevToolsActivePort } from '../src/daemon/platform.mjs';
 
@@ -74,4 +77,28 @@ test('zh-CN UI dictionary loads 1500+ entries cleanly', () => {
   assert.equal(zh.locale, 'zh-CN');
   assert.ok(Object.keys(zh.dict).length >= 1400);
   assert.ok(Array.isArray(zh.rules) && zh.rules.length > 20);
+});
+
+test('watch-mode bridged font payload eliminates multi-MB inline base64 JS bloat', () => {
+  const tempHome = mkdtempSync(join(tmpdir(), 'agy-bridged-'));
+  try {
+    const served = loadServeableFontBundle({ homeDir: tempHome, includeClaude: true });
+    assert.ok(served.bufferMap instanceof Map);
+
+    const bridgedPayload = composePayload({ homeDir: tempHome, useBridgedFonts: true });
+    assert.equal(bridgedPayload.localFontsCss, '');
+    const expr = compileBootstrapExpression(bridgedPayload);
+    // Without multi-MB inline base64 TTFs, full bootstrap expression stays lean (<450 KB including CSS, JS & zh-CN dict)
+    assert.ok(Buffer.byteLength(expr, 'utf8') < 450_000, `Expected lean bootstrap expr, got ${Buffer.byteLength(expr, 'utf8')} bytes`);
+    assert.equal(expr.includes('data:font/ttf;base64,'), false);
+  } finally {
+    rmSync(tempHome, { recursive: true, force: true });
+  }
+});
+
+test('buildHiddenVbsContent creates windowless WScript launcher command', () => {
+  const vbs = buildHiddenVbsContent('C:\\Program Files\\nodejs\\node.exe', 'D:\\agy-claude-ui\\bin\\agy-claude-ui.mjs');
+  assert.ok(vbs.includes('CreateObject("WScript.Shell")'));
+  assert.ok(vbs.includes(', 0, False'));
+  assert.ok(vbs.includes('watch"'));
 });

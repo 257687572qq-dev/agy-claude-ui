@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.1.0 - 2026-12-30
+
+### 性能与无缝重启优化
+- **重启客户端 0 闪烁无缝启动**：新增跨平台无黑框开机常驻自启动引擎（`agy-claude-ui autostart [on|off|status]`：Windows 计划任务隐藏 `wscript` 启动器 / macOS `LaunchAgent` / Linux `systemd --user`）与插件 `SessionStart` 自愈钩子，并自动同步可无损回滚的 Electron 首帧原生窗口底色（`nativeStorage` `#FAF9F5` / `#21201E` 与标题栏覆盖色），彻底消除重启客户端时的默认主题闪白/闪灰。
+- **事件驱动毫秒级预渲染挂载**：将原 2000ms 轮询与重复注入升级为 `DevToolsActivePort` 目录 `fs.watch` 实时唤醒 + 浏览器级 CDP `Target.setDiscoverTargets` 事件直连，并在 `document-start`（`DOMContentLoaded` 之前）提前挂载 `adoptedStyleSheets`。
+- **内存字体直供（注入体积缩减近 10~25 倍）**：守护模式下将 `Source Serif 4`、`Anthropic*` 与 `LXGW WenKai` 字体预载至 Node 内存缓冲池，在样式注入前先开启 CDP `Fetch` 不可变缓存直供，彻底剥离 ~2MB 内联 Base64 阻塞字符串，交由 Chromium C++ 字体线程异步解码。
+- **流式输出与动效 0 卡顿**：在 `MutationObserver` 中精准豁免正文与代码块高频流式吐字，合并 UI 同步至 `requestAnimationFrame`；将四车道圆点等待动效升级为读写分离的 GPU `translate3d` 合成层动画；默认关闭状态下零后台定时器空转，并彻底销毁第三方残留插件后台计时器。
+
 ## 1.0.0 - 2026-12-30
 
 ### 新功能

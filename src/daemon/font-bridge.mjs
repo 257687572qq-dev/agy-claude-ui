@@ -51,6 +51,8 @@ const BRIDGED_FONT_FACES = [
 
 let cachedAnthropicKey = '';
 let cachedAnthropicBundle = null;
+let cachedServeKey = '';
+let cachedServeBundle = null;
 
 function hasAnthropicFontFiles(dir) {
   if (!dir || !existsSync(dir)) return false;
@@ -246,6 +248,127 @@ export function buildWenKaiFontFaceCss(faces = findBridgedFaces()) {
       return `@font-face { font-family: ${JSON.stringify(f.family)}; font-weight: ${f.weight}; font-style: ${style}; font-display: swap; src: ${sources.join(', ')}; }`;
     })
     .join('\n');
+}
+
+/**
+ * Zero-jank RAM font server bundle for `watch` daemon mode:
+ * Buffers all local Anthropic*, Source Serif 4, and LXGW WenKai fonts in Node RAM once,
+ * serving them over CDP Fetch with immutable caching so the renderer bootstrap JS stays ~85KB
+ * (instead of ~2.2MB inline base64) and Chromium decodes binary TTF/WOFF2 off-main-thread.
+ */
+export function loadServeableFontBundle(opts = {}) {
+  const includeClaude = opts.includeClaude !== false;
+  const entries = []; // { name, file, mime, format, faces: [{ family, weight, style, local? }] }
+
+  if (includeClaude) {
+    const dir = findLocalClaudeFontsDir(opts);
+    if (dir) {
+      try {
+        const files = readdirSync(dir).filter((n) => /\.(ttf|woff2)$/i.test(n) && /anthropic/i.test(n)).sort();
+        for (const name of files) {
+          const faces = classifyAnthropicFaces(name);
+          if (faces.length) {
+            const isWoff2 = name.toLowerCase().endsWith('.woff2');
+            entries.push({
+              name,
+              file: join(dir, name),
+              mime: isWoff2 ? 'font/woff2' : 'font/ttf',
+              format: isWoff2 ? 'woff2' : 'truetype',
+              faces,
+            });
+          }
+        }
+      } catch {}
+    }
+
+    const seenSerif = new Set();
+    for (const fontDir of getSystemFontDirs(opts)) {
+      if (!fontDir || !existsSync(fontDir)) continue;
+      let names = [];
+      try { names = readdirSync(fontDir); } catch { continue; }
+      for (const name of names) {
+        const face = INLINE_SERIF_FACES.find((f) => f.re.test(name));
+        if (!face) continue;
+        const key = `${face.family}:${face.weight}:${face.style}`;
+        if (seenSerif.has(key)) continue;
+        seenSerif.add(key);
+        entries.push({
+          name,
+          file: join(fontDir, name),
+          mime: 'font/ttf',
+          format: 'truetype',
+          faces: [face],
+        });
+      }
+    }
+  }
+
+  for (const wf of findBridgedFaces(opts)) {
+    entries.push({
+      name: wf.name,
+      file: wf.file,
+      mime: 'font/ttf',
+      format: 'truetype',
+      faces: [{ family: wf.family, weight: wf.weight, style: wf.style || 'normal', local: wf.local }],
+    });
+  }
+
+  const statParts = [];
+  for (const it of entries) {
+    try {
+      const st = statSync(it.file);
+      statParts.push(`${it.name}:${st.size}:${Math.trunc(st.mtimeMs)}`);
+    } catch {}
+  }
+
+  const cacheKey = `${includeClaude ? 'claude1' : 'claude0'}|${statParts.join('|')}`;
+  if (cachedServeBundle && cachedServeKey === cacheKey) {
+    return cachedServeBundle;
+  }
+
+  const bufferMap = new Map();
+  const cssRules = [];
+  let claudeCount = 0;
+  let wenkaiCount = 0;
+
+  for (const it of entries) {
+    let b64 = '';
+    try {
+      b64 = readFileSync(it.file).toString('base64');
+    } catch {
+      continue;
+    }
+    if (!b64) continue;
+    const lower = it.name.toLowerCase();
+    bufferMap.set(lower, { base64: b64, mime: it.mime });
+
+    const isWenKai = /wenkai/i.test(it.name);
+    if (isWenKai) wenkaiCount += 1;
+    else claudeCount += 1;
+
+    const urlSrc = `url(${JSON.stringify(FONT_URL_PREFIX + encodeURIComponent(it.name))}) format(${JSON.stringify(it.format)})`;
+    for (const face of it.faces) {
+      const localParts = Array.isArray(face.local)
+        ? face.local.map((n) => `local(${JSON.stringify(n)})`)
+        : [];
+      const src = localParts.concat(urlSrc).join(', ');
+      cssRules.push(
+        `@font-face { font-family: ${JSON.stringify(face.family)}; font-style: ${face.style || 'normal'}; font-weight: ${face.weight}; font-display: swap; src: ${src}; }`,
+      );
+    }
+  }
+
+  const hash = cssRules.length ? createHash('sha256').update(`serve-v1|${cacheKey}`).digest('hex').slice(0, 16) : '';
+  const result = {
+    bufferMap,
+    css: cssRules.join('\n'),
+    hash,
+    claudeCount,
+    wenkaiCount,
+  };
+  cachedServeKey = cacheKey;
+  cachedServeBundle = result;
+  return result;
 }
 
 const WENKAI_DOWNLOAD_URLS = [

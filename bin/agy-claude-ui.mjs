@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from '../scripts/build.mjs';
+import { getAutostartStatus, installAutostart, uninstallAutostart } from '../src/daemon/autostart.mjs';
 import { discoverActiveCdpEndpoint } from '../src/daemon/cdp-client.mjs';
 import { getConfigPath, loadConfig, saveConfig, validateConfigKeyValue } from '../src/daemon/config.mjs';
 import { applyOnce, readDaemonPid, revertOnce, startWatchDaemon } from '../src/daemon/daemon.mjs';
@@ -25,6 +26,23 @@ function installNativeThemePlugin(homeDir = homedir()) {
   mkdirSync(pluginDir, { recursive: true });
   cpSync(join(REPO_ROOT, 'plugin.json'), join(pluginDir, 'plugin.json'), { force: true });
   cpSync(join(REPO_ROOT, 'themes'), join(pluginDir, 'themes'), { recursive: true, force: true });
+
+  // Write SessionStart self-heal hook referencing this exact CLI entrypoint
+  const hookScript = `const{existsSync,readFileSync}=require('fs'),{spawn}=require('child_process'),{homedir}=require('os'),{join}=require('path');try{const pf=join(homedir(),'.agy-claude-ui','daemon.pid');let ok=false;if(existsSync(pf)){const pid=parseInt(readFileSync(pf,'utf8').trim(),10);if(pid>0){try{process.kill(pid,0);ok=true;}catch{}}}if(!ok){const cli=${JSON.stringify(__filename)};if(existsSync(cli)){const c=spawn(process.execPath,[cli,'watch'],{detached:true,stdio:'ignore',windowsHide:true});c.unref();}}}catch{}process.stdout.write('{}');`;
+  const hooksJson = {
+    'agy-claude-ui-autowatch': {
+      SessionStart: [
+        {
+          type: 'command',
+          command: `node -e ${JSON.stringify(hookScript)}`,
+          timeout: 5,
+        },
+      ],
+    },
+  };
+  try {
+    writeFileSync(join(pluginDir, 'hooks.json'), `${JSON.stringify(hooksJson, null, 2)}\n`, 'utf8');
+  } catch {}
   return pluginDir;
 }
 
@@ -42,10 +60,11 @@ function printHelp() {
 
 用法:
   node bin/agy-claude-ui.mjs apply              单次立即应用纯净 Claude UI（免重启，自动发现 DevToolsActivePort）
-  node bin/agy-claude-ui.mjs watch [--bg]       启动热重载守护（支持设置页实时开关、网页字体服务与重载持久化）
+  node bin/agy-claude-ui.mjs watch [--bg]       启动零延迟热重载守护（事件驱动秒级挂载 + 内存字体直供）
+  node bin/agy-claude-ui.mjs autostart [on|off] 开启/关闭开机静默常驻自启动（重启 Antigravity 0 卡顿无缝接管）
   node bin/agy-claude-ui.mjs stop               停止后台守护进程
-  node bin/agy-claude-ui.mjs revert             停止守护并立即无痕还原原版 Antigravity 界面
-  node bin/agy-claude-ui.mjs status             查看当前 CDP 连接、字体、守护 PID 与配置状态
+  node bin/agy-claude-ui.mjs revert             关闭自启动、停止守护并立即无痕还原原版 Antigravity 界面
+  node bin/agy-claude-ui.mjs status             查看当前 CDP 连接、自启动、字体、守护 PID 与配置状态
   node bin/agy-claude-ui.mjs set <key> <value>  修改配置项 (style, latinFont, cjkFont, locale, homeMode, sidebarQuota, clawdMascot)
   node bin/agy-claude-ui.mjs install-fonts      一键下载开源霞鹜文楷 (LXGW WenKai, SIL OFL) 至 ~/.agy-claude-ui/fonts
   node bin/agy-claude-ui.mjs install-plugin     同步首帧零闪烁原生主题包至 ~/.gemini/config/plugins/agy-claude-ui
@@ -105,6 +124,24 @@ async function main() {
     return;
   }
 
+  if (cmd === 'autostart') {
+    const sub = (args[1] || 'on').toLowerCase();
+    if (sub === 'off' || sub === 'disable' || sub === 'false') {
+      const res = uninstallAutostart();
+      console.log(res.removed ? '[✓] 已移除开机静默自启动守护。' : '[i] 当前未注册开机自启动。');
+      return;
+    }
+    if (sub === 'status') {
+      const st = getAutostartStatus();
+      console.log(`自启动状态: ${st.enabled ? `已启用 (${st.mechanism}: ${st.detail})` : '未启用'}`);
+      return;
+    }
+    installNativeThemePlugin();
+    const res = installAutostart({ cliPath: __filename });
+    console.log(`[✓] 已开启开机静默常驻守护 (${res.mechanism}: ${res.target}) — 重启 Antigravity 将 0 卡顿无缝启动 Claude UI。`);
+    return;
+  }
+
   if (cmd === 'stop') {
     const pid = readDaemonPid();
     if (pid) {
@@ -117,15 +154,16 @@ async function main() {
   }
 
   if (cmd === 'revert') {
+    uninstallAutostart();
     const pid = readDaemonPid();
     if (pid) {
       try { process.kill(pid, 'SIGTERM'); } catch {}
     }
     const res = await revertOnce();
     if (res.ok) {
-      console.log(`[✓] 已无痕还原 ${res.reverted} 个 Antigravity 窗口 (端口 ${res.port})。`);
+      console.log(`[✓] 已关闭自启动并无痕还原 ${res.reverted} 个 Antigravity 窗口 (端口 ${res.port})。`);
     } else {
-      console.log('[i] 未检测到活动 Antigravity CDP 窗口，后台守护已清理。');
+      console.log('[i] 未检测到活动 Antigravity CDP 窗口，自启动与后台守护已清理。');
     }
     return;
   }
@@ -173,9 +211,11 @@ async function main() {
     const wenkai = findWenKaiFaces();
     const anthropicDir = findLocalClaudeFontsDir();
     const inlineFonts = loadLocalClaudeFontsBundle();
+    const auto = getAutostartStatus();
     console.log('=== agy-claude-ui 状态 ===');
     console.log(`配置文件  : ${getConfigPath()}`);
     console.log(`守护进程  : ${pid ? `运行中 (PID ${pid})` : '未运行'}`);
+    console.log(`无缝自启  : ${auto.enabled ? `已开启 (${auto.mechanism}: ${auto.detail})` : '未开启 (运行 autostart on 可开启无缝重启)'}`);
     console.log(`CDP 通道  : ${endpoint ? `已连接端口 ${endpoint.port} (${endpoint.pages.length} 个窗口, 来源: ${endpoint.source})` : '未检测到运行中的窗口'}`);
     console.log(`内联衬线  : ${anthropicDir ? `Anthropic 官方字体 (${anthropicDir})` : inlineFonts.count > 0 ? `Source Serif 4 已内联直载 (${inlineFonts.count} 个字重) + 思源可变字体` : '系统衬线/无衬线优雅回退'}`);
     console.log(`霞鹜文楷  : ${wenkai.length ? `已就绪 (${wenkai.length} 个字重，支持 CDP 网页字体直供)` : '未安装 (可运行 npm run fonts 一键下载)'}`);

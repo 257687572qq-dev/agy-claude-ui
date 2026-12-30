@@ -89,6 +89,79 @@ function syncThemeAttr() {
   }
 }
 
+let _lastFrame0SyncKey = '';
+let _frame0SyncInFlight = false;
+
+// Sync Antigravity's native Electron Frame-0 window surface & theme preset (`app_storage.json`)
+// so restarting Antigravity paints #FAF9F5 / #21201E at t=0.00ms with zero Catppuccin/default flash.
+function syncNativeFrame0Theme() {
+  if (!isSkinActive()) return;
+  const ns = window.nativeStorage;
+  if (!ns || typeof ns.getItems !== 'function' || typeof ns.updateItems !== 'function') return;
+
+  const root = document.documentElement;
+  const style = (root && root.getAttribute('data-ag-style')) || 'clay';
+  const theme = (root && root.getAttribute('data-ag-theme')) || 'light';
+  const syncKey = style + ':' + theme;
+  if (syncKey === _lastFrame0SyncKey || _frame0SyncInFlight) return;
+
+  const isDark = theme === 'dark';
+  const isClassic = style === 'classic';
+  const bgHex = isDark ? (isClassic ? '#262624' : '#21201E') : (isClassic ? '#F9F9F7' : '#FAF9F5');
+  const fgHex = isDark ? '#ECEBE4' : '#3D3929';
+  const presetLabel = isClassic ? 'Claude Classic' : 'Claude Clay';
+
+  try {
+    if (window.electronNative && typeof window.electronNative.setTitleBarOverlay === 'function') {
+      window.electronNative.setTitleBarOverlay({ color: bgHex, symbolColor: fgHex });
+    }
+  } catch {}
+
+  _frame0SyncInFlight = true;
+  Promise.resolve()
+    .then(function () {
+      return ns.getItems(['hubSurfaceBackgroundColor', 'theme-preset-light', 'theme-preset-dark']);
+    })
+    .then(function (items) {
+      _frame0SyncInFlight = false;
+      if (!items || typeof items !== 'object') return;
+
+      // Preserve user's pre-Claude native theme once so `agy-claude-ui revert` restores it 100% lossless
+      try {
+        if (!localStorage.getItem('__ag_claude_orig_native_theme')) {
+          const curLight = items['theme-preset-light'] || '';
+          const curDark = items['theme-preset-dark'] || '';
+          const curBg = items.hubSurfaceBackgroundColor || '';
+          const alreadyClaude = /^Claude (?:Clay|Classic)$/i.test(curLight) && /^Claude (?:Clay|Classic)$/i.test(curDark);
+          if (!alreadyClaude && (curLight || curDark || curBg)) {
+            const backup = {};
+            if (curBg) backup.hubSurfaceBackgroundColor = curBg;
+            if (curLight) backup['theme-preset-light'] = curLight;
+            if (curDark) backup['theme-preset-dark'] = curDark;
+            localStorage.setItem('__ag_claude_orig_native_theme', JSON.stringify(backup));
+          }
+        }
+      } catch {}
+
+      const needUpdate =
+        items.hubSurfaceBackgroundColor !== bgHex ||
+        items['theme-preset-light'] !== presetLabel ||
+        items['theme-preset-dark'] !== presetLabel;
+
+      _lastFrame0SyncKey = syncKey;
+      if (needUpdate) {
+        return ns.updateItems({
+          hubSurfaceBackgroundColor: bgHex,
+          'theme-preset-light': presetLabel,
+          'theme-preset-dark': presetLabel,
+        });
+      }
+    })
+    .catch(function () {
+      _frame0SyncInFlight = false;
+    });
+}
+
 function findActiveComposer() {
   const selectors = [
     '.surface-composer-card',
@@ -236,9 +309,21 @@ function claudeSparkSvg(className) {
 }
 
 // Purge/pause competing 3rd-party UI overlays (Obsidian Prism, ContextMeter, Pulse) in live DOM
-function pauseCompetingUiAddons() {
+function pauseCompetingUiAddons(forceFullSweep) {
   try {
-    // 1. Dispose ContextMeter active timers/observers if present
+    // Fast O(1) guard on incremental ticks: skip heavy DOM sweep if already disposed & no competing host node reappeared
+    if (!forceFullSweep && window.__agClaudeAddonsQuieted) {
+      const quickHit =
+        document.getElementById('ag-context-meter') ||
+        document.getElementById('ag-context-meter-radial-host') ||
+        document.getElementById('__agy_ctx_capsule_tooltip__') ||
+        document.getElementById('ag-prism-css');
+      if (!quickHit) return;
+    }
+
+    // 1. Dispose ContextMeter & Prism active background timers/observers/interceptors completely (0% background CPU)
+    try { window.__AGContextMeter?.dispose?.(); } catch {}
+    try { window.__AGContextMeterActiveHost?.dispose?.(); } catch {}
     if (Array.isArray(window.__AGContextMeterDisposers)) {
       while (window.__AGContextMeterDisposers.length > 0) {
         const fn = window.__AGContextMeterDisposers.pop();
@@ -332,6 +417,7 @@ function pauseCompetingUiAddons() {
         chip.style.setProperty('display', 'none', 'important');
       }
     }
+    window.__agClaudeAddonsQuieted = true;
   } catch {}
 }
 

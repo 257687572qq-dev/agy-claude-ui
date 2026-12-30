@@ -398,7 +398,15 @@ function createHomeDashboard(registry, initialData) {
   });
 
   registry.addListener(window, 'resize', syncLayout);
-  registry.setIntervalTracked(syncLayout, 450);
+  registry.setIntervalTracked(function () {
+    // Fast O(1) idle skip when in minimal mode or inside an active conversation without home greeting
+    if (getHomeMode() === 'minimal') return;
+    if (!document.querySelector('[data-testid="home-greeting"]')) {
+      hideAll();
+      return;
+    }
+    syncLayout();
+  }, 600);
 
   syncLayout();
 

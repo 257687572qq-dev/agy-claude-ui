@@ -797,14 +797,42 @@ function createClawdMascot(registry) {
     drawFrame(state.mode, state.frame);
   }
 
-  registry.setIntervalTracked(tickFrame, FRAME_MS);
-  registry.setIntervalTracked(syncPosition, 350);
+  let frameTimer = 0;
+  let posTimer = 0;
 
-  syncPosition();
+  function stopClawdLoops() {
+    if (frameTimer) {
+      clearInterval(frameTimer);
+      frameTimer = 0;
+    }
+    if (posTimer) {
+      clearInterval(posTimer);
+      posTimer = 0;
+    }
+  }
+
+  function ensureClawdLoops() {
+    if (!isClawdActive()) {
+      stopClawdLoops();
+      host.classList.add('ag-clawd-hidden');
+      return;
+    }
+    if (!frameTimer) {
+      frameTimer = setInterval(tickFrame, FRAME_MS);
+    }
+    if (!posTimer) {
+      posTimer = setInterval(syncPosition, 450);
+    }
+    syncPosition();
+  }
+
+  registry.onCleanup(stopClawdLoops);
+
+  ensureClawdLoops();
   drawFrame('idle', 0);
 
   return {
-    sync: syncPosition,
+    sync: ensureClawdLoops,
     setMode: function (m) {
       state.mode = m || 'idle';
       state.frame = 0;

@@ -52,13 +52,13 @@
 git clone https://github.com/257687572qq-dev/agy-claude-ui.git
 cd agy-claude-ui
 
-# 1. 同步首帧零闪烁原生主题包到 ~/.gemini/config/plugins/agy-claude-ui（推荐首次执行一次）
-npm run install-plugin
+# 1. 开启开机静默常驻自启动 + 同步首帧零闪烁原生主题包（重启 Antigravity 0 卡顿无缝进入 Claude UI）
+npm run autostart
 
-# 2. 启动后台静默热挂载守护（推荐：支持原生设置页实时开关、网页字体服务与页面重载保持）
+# 2. 立即启动后台零延迟守护进程
 npm start
 
-# 3. 查看当前 CDP 连接端口、内联字体与偏好状态
+# 3. 查看当前 CDP 连接端口、自启动、内存字体直供与偏好状态
 npm run status
 ```
 
@@ -70,6 +70,8 @@ npm run status
 ## 命令行参考 · CLI Reference
 
 ```bash
+node bin/agy-claude-ui.mjs autostart on        # 开启开机静默常驻守护（重启 Antigravity 无缝 0 卡顿启动）
+node bin/agy-claude-ui.mjs autostart off       # 关闭开机静默自启动
 node bin/agy-claude-ui.mjs watch --bg          # 启动后台静默守护进程 (同 npm start)
 node bin/agy-claude-ui.mjs apply               # 单次立即注入当前打开窗口（不驻留后台）
 node bin/agy-claude-ui.mjs revert              # 停止守护并立即无痕还原原版 Antigravity 界面

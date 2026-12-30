@@ -115,6 +115,9 @@ function createWaitLoader(registry) {
     box.setAttribute('data-ag-wait-overlay', '1');
     box.setAttribute('data-ag-wait-gen', myGenStr);
     box.setAttribute('data-ag-wait-mode', LANES[0].name);
+    box.style.left = '0px';
+    box.style.top = '0px';
+    box.style.willChange = 'transform';
     markPluginEl(box);
 
     const laneEls = [];
@@ -163,9 +166,14 @@ function createWaitLoader(registry) {
   }
 
   function positionBox(rec, rect) {
-    // Strictly inside [rect.left + 1, rect.left + 19] while text starts at rect.left + 26
-    rec.box.style.left = Math.round(rect.left + 1) + 'px';
-    rec.box.style.top = Math.round(rect.top + Math.max(0, (rect.height - 14) / 2)) + 'px';
+    // GPU-composited translate3d strictly inside [rect.left + 1, rect.left + 19] (0 layout invalidation)
+    const x = Math.round(rect.left + 1);
+    const y = Math.round(rect.top + Math.max(0, (rect.height - 14) / 2));
+    if (x !== rec.lastX || y !== rec.lastY) {
+      rec.lastX = x;
+      rec.lastY = y;
+      rec.box.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+    }
   }
 
   function readDotPose(dot, boxRect) {
@@ -454,6 +462,45 @@ function createWaitLoader(registry) {
     });
   }
 
+  const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  let lastPosSyncAt = 0;
+  let forcePosNextFrame = false;
+
+  function syncOverlayPositions() {
+    if (overlays.size === 0) return;
+    // Phase 1: Batch all layout reads FIRST (zero read-after-write thrashing)
+    const updates = [];
+    overlays.forEach(function (rec) {
+      if (!rec.el.isConnected) {
+        updates.push({ rec, visible: false });
+        return;
+      }
+      const rect = rec.el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0 || !isInsideScrollBounds(rec.el, rect)) {
+        updates.push({ rec, visible: false });
+        return;
+      }
+      updates.push({ rec, visible: true, rect });
+    });
+
+    // Phase 2: Batch GPU transform / display writes
+    for (let i = 0; i < updates.length; i++) {
+      const u = updates[i];
+      if (!u.visible) {
+        if (u.rec.lastShown !== false) {
+          u.rec.lastShown = false;
+          u.rec.box.style.display = 'none';
+        }
+      } else {
+        if (u.rec.lastShown !== true) {
+          u.rec.lastShown = true;
+          u.rec.box.style.display = 'block';
+        }
+        positionBox(u.rec, u.rect);
+      }
+    }
+  }
+
   function renderFrame(now) {
     rafId = 0;
     if (isStaleInstance()) {
@@ -462,20 +509,17 @@ function createWaitLoader(registry) {
       });
       return;
     }
-    purgeForeignOverlays();
-    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!isSkinActive() || document.hidden) return;
 
-    overlays.forEach(function (rec) {
-      if (!rec.el.isConnected || !isElementVisible(rec.el)) return;
-      const rect = rec.el.getBoundingClientRect();
-      if (!isInsideScrollBounds(rec.el, rect)) {
-        rec.box.style.display = 'none';
-        return;
-      }
-      rec.box.style.display = 'block';
-      positionBox(rec, rect);
+    if (forcePosNextFrame || now - lastPosSyncAt >= 64) {
+      forcePosNextFrame = false;
+      lastPosSyncAt = now;
+      syncOverlayPositions();
+    }
 
+    const reducedMotion = Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+    overlays.forEach(function (rec) {
+      if (rec.lastShown === false) return;
       if (reducedMotion) {
         if (rec.modeIdx !== 0) {
           clearMorphState(rec);
@@ -508,6 +552,23 @@ function createWaitLoader(registry) {
     }
   }
 
+  registry.addListener(
+    document,
+    'scroll',
+    function () {
+      if (overlays.size > 0) forcePosNextFrame = true;
+    },
+    { capture: true, passive: true },
+  );
+  registry.addListener(
+    window,
+    'resize',
+    function () {
+      if (overlays.size > 0) forcePosNextFrame = true;
+    },
+    { passive: true },
+  );
+
   registry.onCleanup(function () {
     if (rafId) window.cancelAnimationFrame(rafId);
     overlays.forEach(function (_, id) {
@@ -515,7 +576,7 @@ function createWaitLoader(registry) {
     });
   });
 
-  registry.setIntervalTracked(ensureLoop, 300);
+  registry.setIntervalTracked(ensureLoop, 450);
   ensureLoop();
 
   return {

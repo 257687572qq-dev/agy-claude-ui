@@ -9,10 +9,11 @@
   const generation = (Number(window.__agSkinGeneration) || 0) + 1;
   window.__agSkinGeneration = generation;
 
-  safeRun('pauseCompetingUiAddons', pauseCompetingUiAddons);
+  safeRun('pauseCompetingUiAddons', function () { pauseCompetingUiAddons(true); });
   const registry = createCleanupRegistry();
   syncThemeAttr();
   syncWindowHiddenAttr();
+  safeRun('syncNativeFrame0Theme', syncNativeFrame0Theme);
 
   const initialData = window.__agClaudeSkinData || null;
   const i18n = safeRun('createI18nRuntime', function () { return createI18nRuntime(registry); }) || null;
@@ -23,9 +24,10 @@
   const settingsPanel = safeRun('createSettingsPanel', function () { return createSettingsPanel(registry); }) || null;
 
   function syncAll() {
-    safeRun('pauseCompetingUiAddons', pauseCompetingUiAddons);
+    safeRun('pauseCompetingUiAddons', function () { pauseCompetingUiAddons(false); });
     syncThemeAttr();
     syncWindowHiddenAttr();
+    safeRun('syncNativeFrame0Theme', syncNativeFrame0Theme);
     if (i18n && i18n.sync) safeRun('i18n.sync', i18n.sync);
     if (waitLoader && waitLoader.sync) safeRun('waitLoader.sync', waitLoader.sync);
     if (dashboard && dashboard.sync) safeRun('dashboard.sync', dashboard.sync);
@@ -49,7 +51,7 @@
   }
 
   window.__agClaudeSkin = {
-    version: '1.0.0',
+    version: '1.1.0',
     generation: generation,
     sync: syncAll,
     setData: setData,
@@ -60,29 +62,72 @@
   registry.addListener(window, 'focus', syncAll);
   registry.addListener(window, 'blur', syncAll);
 
+  // Coalesce DOM syncs on animation frames (min 120ms spacing) and skip pure prose/code streaming mutations
+  // so 120+ tok/s AI output never triggers layout queries or main-thread jank.
+  const STREAMING_ZONE_SEL =
+    '.prose, .markdown, .agy-markdown, .agy-message-content, [data-testid="planner-response-text"], [data-testid="agent-response"], .monaco-editor, .xterm, pre, code';
+
+  function nodeHasShimmer(node) {
+    if (!node || node.nodeType !== 1) return false;
+    if (node.classList && node.classList.contains('animate-shimmer-text')) return true;
+    return Boolean(node.querySelector && node.querySelector('.animate-shimmer-text'));
+  }
+
   let syncScheduled = false;
+  let lastSyncTs = 0;
   function scheduleSync() {
     if (syncScheduled) return;
     syncScheduled = true;
+    const elapsed = Date.now() - lastSyncTs;
+    const waitMs = elapsed >= 120 ? 0 : 120 - elapsed;
     registry.setTimeoutTracked(function () {
-      syncScheduled = false;
-      syncAll();
-    }, 60);
+      const run = function () {
+        syncScheduled = false;
+        lastSyncTs = Date.now();
+        syncAll();
+      };
+      if (typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(run);
+      } else {
+        run();
+      }
+    }, waitMs);
   }
 
   if (typeof MutationObserver !== 'undefined') {
     const mo = new MutationObserver(function (mutations) {
+      let needFullSync = false;
+      let needWaitSync = false;
+
       for (let i = 0; i < mutations.length; i++) {
         const m = mutations[i];
         const target = m.target;
-        if (target && target.nodeType === 1 && target.closest('[data-ag-plugin-ui="1"]')) {
-          continue;
-        }
+        const el = target && target.nodeType === 1 ? target : target && target.parentElement;
+        if (!el) continue;
+        if (el.closest('[data-ag-plugin-ui="1"]')) continue;
         if (m.type === 'attributes' && target === document.documentElement && m.attributeName === 'data-ag-window-hidden') {
           continue;
         }
-        scheduleSync();
+        // Fast filter: ignore high-frequency token streaming inside prose/editor/terminal subtrees
+        if (m.type === 'childList' && el.closest(STREAMING_ZONE_SEL)) {
+          for (let a = 0; a < m.addedNodes.length; a++) {
+            if (nodeHasShimmer(m.addedNodes[a])) { needWaitSync = true; break; }
+          }
+          if (!needWaitSync) {
+            for (let r = 0; r < m.removedNodes.length; r++) {
+              if (nodeHasShimmer(m.removedNodes[r])) { needWaitSync = true; break; }
+            }
+          }
+          continue;
+        }
+        needFullSync = true;
         break;
+      }
+
+      if (needFullSync) {
+        scheduleSync();
+      } else if (needWaitSync && waitLoader && waitLoader.sync) {
+        safeRun('waitLoader.sync', waitLoader.sync);
       }
     });
     mo.observe(document.documentElement, {

@@ -94,6 +94,79 @@ function syncThemeAttr() {
   }
 }
 
+let _lastFrame0SyncKey = '';
+let _frame0SyncInFlight = false;
+
+// Sync Antigravity's native Electron Frame-0 window surface & theme preset (`app_storage.json`)
+// so restarting Antigravity paints #FAF9F5 / #21201E at t=0.00ms with zero Catppuccin/default flash.
+function syncNativeFrame0Theme() {
+  if (!isSkinActive()) return;
+  const ns = window.nativeStorage;
+  if (!ns || typeof ns.getItems !== 'function' || typeof ns.updateItems !== 'function') return;
+
+  const root = document.documentElement;
+  const style = (root && root.getAttribute('data-ag-style')) || 'clay';
+  const theme = (root && root.getAttribute('data-ag-theme')) || 'light';
+  const syncKey = style + ':' + theme;
+  if (syncKey === _lastFrame0SyncKey || _frame0SyncInFlight) return;
+
+  const isDark = theme === 'dark';
+  const isClassic = style === 'classic';
+  const bgHex = isDark ? (isClassic ? '#262624' : '#21201E') : (isClassic ? '#F9F9F7' : '#FAF9F5');
+  const fgHex = isDark ? '#ECEBE4' : '#3D3929';
+  const presetLabel = isClassic ? 'Claude Classic' : 'Claude Clay';
+
+  try {
+    if (window.electronNative && typeof window.electronNative.setTitleBarOverlay === 'function') {
+      window.electronNative.setTitleBarOverlay({ color: bgHex, symbolColor: fgHex });
+    }
+  } catch {}
+
+  _frame0SyncInFlight = true;
+  Promise.resolve()
+    .then(function () {
+      return ns.getItems(['hubSurfaceBackgroundColor', 'theme-preset-light', 'theme-preset-dark']);
+    })
+    .then(function (items) {
+      _frame0SyncInFlight = false;
+      if (!items || typeof items !== 'object') return;
+
+      // Preserve user's pre-Claude native theme once so `agy-claude-ui revert` restores it 100% lossless
+      try {
+        if (!localStorage.getItem('__ag_claude_orig_native_theme')) {
+          const curLight = items['theme-preset-light'] || '';
+          const curDark = items['theme-preset-dark'] || '';
+          const curBg = items.hubSurfaceBackgroundColor || '';
+          const alreadyClaude = /^Claude (?:Clay|Classic)$/i.test(curLight) && /^Claude (?:Clay|Classic)$/i.test(curDark);
+          if (!alreadyClaude && (curLight || curDark || curBg)) {
+            const backup = {};
+            if (curBg) backup.hubSurfaceBackgroundColor = curBg;
+            if (curLight) backup['theme-preset-light'] = curLight;
+            if (curDark) backup['theme-preset-dark'] = curDark;
+            localStorage.setItem('__ag_claude_orig_native_theme', JSON.stringify(backup));
+          }
+        }
+      } catch {}
+
+      const needUpdate =
+        items.hubSurfaceBackgroundColor !== bgHex ||
+        items['theme-preset-light'] !== presetLabel ||
+        items['theme-preset-dark'] !== presetLabel;
+
+      _lastFrame0SyncKey = syncKey;
+      if (needUpdate) {
+        return ns.updateItems({
+          hubSurfaceBackgroundColor: bgHex,
+          'theme-preset-light': presetLabel,
+          'theme-preset-dark': presetLabel,
+        });
+      }
+    })
+    .catch(function () {
+      _frame0SyncInFlight = false;
+    });
+}
+
 function findActiveComposer() {
   const selectors = [
     '.surface-composer-card',
@@ -241,9 +314,21 @@ function claudeSparkSvg(className) {
 }
 
 // Purge/pause competing 3rd-party UI overlays (Obsidian Prism, ContextMeter, Pulse) in live DOM
-function pauseCompetingUiAddons() {
+function pauseCompetingUiAddons(forceFullSweep) {
   try {
-    // 1. Dispose ContextMeter active timers/observers if present
+    // Fast O(1) guard on incremental ticks: skip heavy DOM sweep if already disposed & no competing host node reappeared
+    if (!forceFullSweep && window.__agClaudeAddonsQuieted) {
+      const quickHit =
+        document.getElementById('ag-context-meter') ||
+        document.getElementById('ag-context-meter-radial-host') ||
+        document.getElementById('__agy_ctx_capsule_tooltip__') ||
+        document.getElementById('ag-prism-css');
+      if (!quickHit) return;
+    }
+
+    // 1. Dispose ContextMeter & Prism active background timers/observers/interceptors completely (0% background CPU)
+    try { window.__AGContextMeter?.dispose?.(); } catch {}
+    try { window.__AGContextMeterActiveHost?.dispose?.(); } catch {}
     if (Array.isArray(window.__AGContextMeterDisposers)) {
       while (window.__AGContextMeterDisposers.length > 0) {
         const fn = window.__AGContextMeterDisposers.pop();
@@ -337,6 +422,7 @@ function pauseCompetingUiAddons() {
         chip.style.setProperty('display', 'none', 'important');
       }
     }
+    window.__agClaudeAddonsQuieted = true;
   } catch {}
 }
 
@@ -828,6 +914,9 @@ function createWaitLoader(registry) {
     box.setAttribute('data-ag-wait-overlay', '1');
     box.setAttribute('data-ag-wait-gen', myGenStr);
     box.setAttribute('data-ag-wait-mode', LANES[0].name);
+    box.style.left = '0px';
+    box.style.top = '0px';
+    box.style.willChange = 'transform';
     markPluginEl(box);
 
     const laneEls = [];
@@ -876,9 +965,14 @@ function createWaitLoader(registry) {
   }
 
   function positionBox(rec, rect) {
-    // Strictly inside [rect.left + 1, rect.left + 19] while text starts at rect.left + 26
-    rec.box.style.left = Math.round(rect.left + 1) + 'px';
-    rec.box.style.top = Math.round(rect.top + Math.max(0, (rect.height - 14) / 2)) + 'px';
+    // GPU-composited translate3d strictly inside [rect.left + 1, rect.left + 19] (0 layout invalidation)
+    const x = Math.round(rect.left + 1);
+    const y = Math.round(rect.top + Math.max(0, (rect.height - 14) / 2));
+    if (x !== rec.lastX || y !== rec.lastY) {
+      rec.lastX = x;
+      rec.lastY = y;
+      rec.box.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+    }
   }
 
   function readDotPose(dot, boxRect) {
@@ -1167,6 +1261,45 @@ function createWaitLoader(registry) {
     });
   }
 
+  const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  let lastPosSyncAt = 0;
+  let forcePosNextFrame = false;
+
+  function syncOverlayPositions() {
+    if (overlays.size === 0) return;
+    // Phase 1: Batch all layout reads FIRST (zero read-after-write thrashing)
+    const updates = [];
+    overlays.forEach(function (rec) {
+      if (!rec.el.isConnected) {
+        updates.push({ rec, visible: false });
+        return;
+      }
+      const rect = rec.el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0 || !isInsideScrollBounds(rec.el, rect)) {
+        updates.push({ rec, visible: false });
+        return;
+      }
+      updates.push({ rec, visible: true, rect });
+    });
+
+    // Phase 2: Batch GPU transform / display writes
+    for (let i = 0; i < updates.length; i++) {
+      const u = updates[i];
+      if (!u.visible) {
+        if (u.rec.lastShown !== false) {
+          u.rec.lastShown = false;
+          u.rec.box.style.display = 'none';
+        }
+      } else {
+        if (u.rec.lastShown !== true) {
+          u.rec.lastShown = true;
+          u.rec.box.style.display = 'block';
+        }
+        positionBox(u.rec, u.rect);
+      }
+    }
+  }
+
   function renderFrame(now) {
     rafId = 0;
     if (isStaleInstance()) {
@@ -1175,20 +1308,17 @@ function createWaitLoader(registry) {
       });
       return;
     }
-    purgeForeignOverlays();
-    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!isSkinActive() || document.hidden) return;
 
-    overlays.forEach(function (rec) {
-      if (!rec.el.isConnected || !isElementVisible(rec.el)) return;
-      const rect = rec.el.getBoundingClientRect();
-      if (!isInsideScrollBounds(rec.el, rect)) {
-        rec.box.style.display = 'none';
-        return;
-      }
-      rec.box.style.display = 'block';
-      positionBox(rec, rect);
+    if (forcePosNextFrame || now - lastPosSyncAt >= 64) {
+      forcePosNextFrame = false;
+      lastPosSyncAt = now;
+      syncOverlayPositions();
+    }
 
+    const reducedMotion = Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+    overlays.forEach(function (rec) {
+      if (rec.lastShown === false) return;
       if (reducedMotion) {
         if (rec.modeIdx !== 0) {
           clearMorphState(rec);
@@ -1221,6 +1351,23 @@ function createWaitLoader(registry) {
     }
   }
 
+  registry.addListener(
+    document,
+    'scroll',
+    function () {
+      if (overlays.size > 0) forcePosNextFrame = true;
+    },
+    { capture: true, passive: true },
+  );
+  registry.addListener(
+    window,
+    'resize',
+    function () {
+      if (overlays.size > 0) forcePosNextFrame = true;
+    },
+    { passive: true },
+  );
+
   registry.onCleanup(function () {
     if (rafId) window.cancelAnimationFrame(rafId);
     overlays.forEach(function (_, id) {
@@ -1228,7 +1375,7 @@ function createWaitLoader(registry) {
     });
   });
 
-  registry.setIntervalTracked(ensureLoop, 300);
+  registry.setIntervalTracked(ensureLoop, 450);
   ensureLoop();
 
   return {
@@ -1638,7 +1785,15 @@ function createHomeDashboard(registry, initialData) {
   });
 
   registry.addListener(window, 'resize', syncLayout);
-  registry.setIntervalTracked(syncLayout, 450);
+  registry.setIntervalTracked(function () {
+    // Fast O(1) idle skip when in minimal mode or inside an active conversation without home greeting
+    if (getHomeMode() === 'minimal') return;
+    if (!document.querySelector('[data-testid="home-greeting"]')) {
+      hideAll();
+      return;
+    }
+    syncLayout();
+  }, 600);
 
   syncLayout();
 
@@ -2836,14 +2991,42 @@ function createClawdMascot(registry) {
     drawFrame(state.mode, state.frame);
   }
 
-  registry.setIntervalTracked(tickFrame, FRAME_MS);
-  registry.setIntervalTracked(syncPosition, 350);
+  let frameTimer = 0;
+  let posTimer = 0;
 
-  syncPosition();
+  function stopClawdLoops() {
+    if (frameTimer) {
+      clearInterval(frameTimer);
+      frameTimer = 0;
+    }
+    if (posTimer) {
+      clearInterval(posTimer);
+      posTimer = 0;
+    }
+  }
+
+  function ensureClawdLoops() {
+    if (!isClawdActive()) {
+      stopClawdLoops();
+      host.classList.add('ag-clawd-hidden');
+      return;
+    }
+    if (!frameTimer) {
+      frameTimer = setInterval(tickFrame, FRAME_MS);
+    }
+    if (!posTimer) {
+      posTimer = setInterval(syncPosition, 450);
+    }
+    syncPosition();
+  }
+
+  registry.onCleanup(stopClawdLoops);
+
+  ensureClawdLoops();
   drawFrame('idle', 0);
 
   return {
-    sync: syncPosition,
+    sync: ensureClawdLoops,
     setMode: function (m) {
       state.mode = m || 'idle';
       state.frame = 0;
@@ -3090,10 +3273,11 @@ function createSettingsPanel(registry) {
   const generation = (Number(window.__agSkinGeneration) || 0) + 1;
   window.__agSkinGeneration = generation;
 
-  safeRun('pauseCompetingUiAddons', pauseCompetingUiAddons);
+  safeRun('pauseCompetingUiAddons', function () { pauseCompetingUiAddons(true); });
   const registry = createCleanupRegistry();
   syncThemeAttr();
   syncWindowHiddenAttr();
+  safeRun('syncNativeFrame0Theme', syncNativeFrame0Theme);
 
   const initialData = window.__agClaudeSkinData || null;
   const i18n = safeRun('createI18nRuntime', function () { return createI18nRuntime(registry); }) || null;
@@ -3104,9 +3288,10 @@ function createSettingsPanel(registry) {
   const settingsPanel = safeRun('createSettingsPanel', function () { return createSettingsPanel(registry); }) || null;
 
   function syncAll() {
-    safeRun('pauseCompetingUiAddons', pauseCompetingUiAddons);
+    safeRun('pauseCompetingUiAddons', function () { pauseCompetingUiAddons(false); });
     syncThemeAttr();
     syncWindowHiddenAttr();
+    safeRun('syncNativeFrame0Theme', syncNativeFrame0Theme);
     if (i18n && i18n.sync) safeRun('i18n.sync', i18n.sync);
     if (waitLoader && waitLoader.sync) safeRun('waitLoader.sync', waitLoader.sync);
     if (dashboard && dashboard.sync) safeRun('dashboard.sync', dashboard.sync);
@@ -3130,7 +3315,7 @@ function createSettingsPanel(registry) {
   }
 
   window.__agClaudeSkin = {
-    version: '1.0.0',
+    version: '1.1.0',
     generation: generation,
     sync: syncAll,
     setData: setData,
@@ -3141,29 +3326,72 @@ function createSettingsPanel(registry) {
   registry.addListener(window, 'focus', syncAll);
   registry.addListener(window, 'blur', syncAll);
 
+  // Coalesce DOM syncs on animation frames (min 120ms spacing) and skip pure prose/code streaming mutations
+  // so 120+ tok/s AI output never triggers layout queries or main-thread jank.
+  const STREAMING_ZONE_SEL =
+    '.prose, .markdown, .agy-markdown, .agy-message-content, [data-testid="planner-response-text"], [data-testid="agent-response"], .monaco-editor, .xterm, pre, code';
+
+  function nodeHasShimmer(node) {
+    if (!node || node.nodeType !== 1) return false;
+    if (node.classList && node.classList.contains('animate-shimmer-text')) return true;
+    return Boolean(node.querySelector && node.querySelector('.animate-shimmer-text'));
+  }
+
   let syncScheduled = false;
+  let lastSyncTs = 0;
   function scheduleSync() {
     if (syncScheduled) return;
     syncScheduled = true;
+    const elapsed = Date.now() - lastSyncTs;
+    const waitMs = elapsed >= 120 ? 0 : 120 - elapsed;
     registry.setTimeoutTracked(function () {
-      syncScheduled = false;
-      syncAll();
-    }, 60);
+      const run = function () {
+        syncScheduled = false;
+        lastSyncTs = Date.now();
+        syncAll();
+      };
+      if (typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(run);
+      } else {
+        run();
+      }
+    }, waitMs);
   }
 
   if (typeof MutationObserver !== 'undefined') {
     const mo = new MutationObserver(function (mutations) {
+      let needFullSync = false;
+      let needWaitSync = false;
+
       for (let i = 0; i < mutations.length; i++) {
         const m = mutations[i];
         const target = m.target;
-        if (target && target.nodeType === 1 && target.closest('[data-ag-plugin-ui="1"]')) {
-          continue;
-        }
+        const el = target && target.nodeType === 1 ? target : target && target.parentElement;
+        if (!el) continue;
+        if (el.closest('[data-ag-plugin-ui="1"]')) continue;
         if (m.type === 'attributes' && target === document.documentElement && m.attributeName === 'data-ag-window-hidden') {
           continue;
         }
-        scheduleSync();
+        // Fast filter: ignore high-frequency token streaming inside prose/editor/terminal subtrees
+        if (m.type === 'childList' && el.closest(STREAMING_ZONE_SEL)) {
+          for (let a = 0; a < m.addedNodes.length; a++) {
+            if (nodeHasShimmer(m.addedNodes[a])) { needWaitSync = true; break; }
+          }
+          if (!needWaitSync) {
+            for (let r = 0; r < m.removedNodes.length; r++) {
+              if (nodeHasShimmer(m.removedNodes[r])) { needWaitSync = true; break; }
+            }
+          }
+          continue;
+        }
+        needFullSync = true;
         break;
+      }
+
+      if (needFullSync) {
+        scheduleSync();
+      } else if (needWaitSync && waitLoader && waitLoader.sync) {
+        safeRun('waitLoader.sync', waitLoader.sync);
       }
     });
     mo.observe(document.documentElement, {
