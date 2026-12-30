@@ -13,12 +13,16 @@
 > **English Summary**: `agy-claude-ui` brings a millimeter-accurate **Claude Desktop / Claude Code** design system to **Google Antigravity Desktop** on Windows, macOS, and Linux with **zero binary/`app.asar` tampering** and **zero npm runtime dependencies** (Node.js >= 22 built-ins only). Run `npm start` for instant hot-injection and `npm run revert` for a 1-second lossless restore.
 
 <p align="center">
-  <img src="./docs/images/hero-showcase.png" alt="Pure Claude UI for Google Antigravity — v1.5.3 Live Visual Showcase" width="100%" />
+  <img src="./docs/images/preview-home-desktop.png" alt="Pure Claude UI for Google Antigravity — Centered Claude Desktop Home & Live 26-Week Token Heatmap" width="100%" />
 </p>
 
 ---
 
 ## 效果预览 · Visual Showcase
+
+<p align="center">
+  <img src="./docs/images/hero-showcase.png" alt="Pure Claude UI for Google Antigravity — Full Feature Overview Bento" width="100%" />
+</p>
 
 <table>
   <tr>
