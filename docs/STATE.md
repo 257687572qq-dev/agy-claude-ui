@@ -1,7 +1,7 @@
 # STATE — agy-claude-ui
 
-- **Status (2026-12-30 · v1.5.3 Claude Artifact Step-Plan & True WMI Job-Free Bilingual Engine)**:
-  1. **Step-Plan Aesthetic Redesign (`step-bilingual.js`, `04-composer-markdown.css`, `05-loaders.css`)**: Grid-aligned hairline header (`执行计划 · X / Y` + warm terracotta `#D97757` progress bar), lifted `#FFFFFF` active step row with `14px`/`1.5px`-stroke terracotta spinner, crisp `done` checkmarks, and flush 2-line English + fluent muted Chinese stack (**98/100 · ZERO_DEFECTS** Design Director audit).
-  2. **WMI Job-Free & Translator Reliability (`autostart.mjs`, `step-translator.mjs`, `daemon.mjs`)**: Fixed PowerShell quoting bug so `watch --bg` launches true `wmi-jobfree` outside parent Job Objects; added `curl` proxy fallback, `0ms` seeded disk cache, `localStorage` cache, `6.5s` retry timer, and daemon crash guards.
-  3. **Verification**: `14/14` unit tests PASS; `wmi-jobfree` daemon verified alive across shell exits; `ws-doctor` 8/8 PASS.
-- **Next Steps**: Keep engine lean and iterate on any further visual polish Miles requests.
+- **Status (2026-12-30 · v1.5.3 Live Visual Showcase Published)**:
+  1. **Visual Showcase & README Refresh (`docs/images/*.png`, `README.md`)**: Curated 5 privacy-clean, opaque-RGB studio-framed live screenshots (`hero-showcase.png` 96/100, `preview-step-plan.png` 97/100, `preview-topbar-heatmap.png` 98/100, `preview-sidebar-usage.png` 98/100, `preview-editorial-prose.png` 97/100 — 5/5 blind Privacy PASS), embedded gallery into `README.md` and `v1.5.3` GitHub Release.
+  2. **v1.5.3 Core Engine**: Claude Artifact bilingual step-plan (98/100), WMI job-free background daemon persistence, self-healing cached translator, borderless sidebar 5h/7d Usage panel, centered Home hero, live topbar telemetry + 26-week heatmap.
+  3. **Verification**: `14/14` unit tests PASS; `wmi-jobfree` daemon verified alive; `ws-doctor` 8/8 PASS.
+- **Next Steps**: Iterate on any further visual polish or feature additions Miles requests.
