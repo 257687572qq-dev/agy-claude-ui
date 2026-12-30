@@ -1989,9 +1989,11 @@ function createSidebarQuota(registry) {
 
   const sidebarCard = markPluginEl(document.createElement('div'));
   sidebarCard.id = 'ag-claude-sidebar-quota';
-  sidebarCard.title = '点击刷新实时配额';
-  sidebarCard.addEventListener('click', function () {
-    fetchLiveQuota(true);
+  sidebarCard.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.ag-sq-refresh')) {
+      e.stopPropagation();
+      fetchLiveQuota(true);
+    }
   });
 
   const brandBar = markPluginEl(document.createElement('div'));
@@ -2051,8 +2053,8 @@ function createSidebarQuota(registry) {
   function severityForRemaining(leftPct) {
     const p = Number(leftPct);
     if (!Number.isFinite(p)) return 'normal';
-    if (p <= 10) return 'critical';
-    if (p <= 25) return 'warning';
+    if (p <= 5) return 'critical';
+    if (p <= 15) return 'warning';
     return 'normal';
   }
 
@@ -2067,21 +2069,19 @@ function createSidebarQuota(registry) {
     const ms = Number(resetAtMs);
     if (Number.isFinite(ms) && ms > Date.now()) {
       const diffMin = Math.max(1, Math.ceil((ms - Date.now()) / 60000));
+      if (diffMin < 60) {
+        return isZh ? diffMin + ' 分钟后重置' : 'resets in ' + diffMin + 'm';
+      }
       if (diffMin < 24 * 60) {
         const h = Math.floor(diffMin / 60);
-        const m = String(diffMin % 60).padStart(2, '0');
-        return isZh
-          ? (h > 0 ? h + ':' + m + ' 后重置' : diffMin + ' 分钟后重置')
-          : (h > 0 ? 'resets in ' + h + 'h ' + m + 'm' : 'resets in ' + diffMin + 'm');
+        const m = diffMin % 60;
+        if (isZh) return m > 0 ? h + ' 小时 ' + m + ' 分后重置' : h + ' 小时后重置';
+        return m > 0 ? 'resets in ' + h + 'h ' + m + 'm' : 'resets in ' + h + 'h';
       }
-      const d = new Date(ms);
-      const daysZh = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-      const daysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-      const hh = String(d.getHours()).padStart(2, '0');
-      const mm = String(d.getMinutes()).padStart(2, '0');
-      return isZh
-        ? daysZh[d.getDay()] + ' ' + hh + ':' + mm + ' 重置'
-        : daysEn[d.getDay()] + ' ' + hh + ':' + mm;
+      const d = Math.floor(diffMin / (24 * 60));
+      const h = Math.floor((diffMin % (24 * 60)) / 60);
+      if (isZh) return h > 0 ? d + ' 天 ' + h + ' 小时后重置' : d + ' 天后重置';
+      return h > 0 ? 'resets in ' + d + 'd ' + h + 'h' : 'resets in ' + d + 'd';
     }
     if (countdownText) {
       return isZh ? String(countdownText).trim() + '后重置' : 'resets in ' + String(countdownText).trim();
@@ -2270,30 +2270,44 @@ function createSidebarQuota(registry) {
       return;
     }
 
+    const isZh = detectLocale() === 'zh';
+    const refreshSvg =
+      '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M11.6 7a4.6 4.6 0 1 1-1.15-3.04"/>' +
+        '<path d="M11.6 2.6v2.1H9.5"/>' +
+      '</svg>';
+
     let html = '';
     for (let g = 0; g < groups.length; g++) {
       const grp = groups[g];
       const cleanTitle = /claude/i.test(grp.title) ? 'Claude' : (/gemini/i.test(grp.title) ? 'Gemini' : grp.title);
       html +=
         '<div class="ag-sq-group">' +
-        '<div class="ag-sq-head"><span class="ag-sq-name"><span class="ag-sq-dot"></span>' +
-        cleanTitle +
-        '</span>' +
-        (g === 0 ? '<span class="ag-sq-badge">5h / 7d</span>' : '') +
+        '<div class="ag-sq-head">' +
+          '<span class="ag-sq-name">' + cleanTitle + '</span>' +
+          (g === 0
+            ? '<button type="button" class="ag-sq-refresh" title="' + (isZh ? '刷新实时配额' : 'Refresh usage limits') + '" aria-label="' + (isZh ? '刷新实时配额' : 'Refresh usage limits') + '">' + refreshSvg + '</button>'
+            : '') +
         '</div>';
 
       for (let r = 0; r < grp.rows.length; r++) {
         const row = grp.rows[r];
         const sev = severityForRemaining(row.leftPct);
+        const winText = row.win === '5h'
+          ? (isZh ? '5 小时' : 'Session')
+          : (isZh ? '7 天' : 'Weekly');
         const tipAttr = row.resetFull ? ' title="' + row.resetFull.replace(/"/g, '&quot;') + '"' : '';
+        const pctText = isZh ? '剩余 ' + row.leftPct + '%' : row.leftPct + '% left';
         html +=
           '<div class="ag-sq-item"' + tipAttr + '>' +
-            '<div class="ag-sq-row">' +
-              '<span class="ag-sq-win">' + row.win + '</span>' +
-              '<div class="ag-sq-track"><div class="ag-sq-fill" data-sev="' + sev + '" style="width:' + row.leftPct + '%"></div></div>' +
-              '<span class="ag-sq-pct">' + row.leftPct + '%</span>' +
+            '<div class="ag-sq-meta">' +
+              '<span class="ag-sq-left">' +
+                '<span class="ag-sq-win">' + winText + '</span>' +
+                (row.reset ? '<span class="ag-sq-reset">' + row.reset + '</span>' : '') +
+              '</span>' +
+              '<span class="ag-sq-pct" data-sev="' + sev + '">' + pctText + '</span>' +
             '</div>' +
-            (row.reset ? '<div class="ag-sq-reset">' + row.reset + '</div>' : '') +
+            '<div class="ag-sq-track"><div class="ag-sq-fill" data-sev="' + sev + '" style="width:' + row.leftPct + '%"></div></div>' +
           '</div>';
       }
       html += '</div>';
@@ -2417,8 +2431,8 @@ function createTopbarTelemetry(registry, initialData) {
 
   function severityForPct(pct) {
     const p = Number(pct) || 0;
-    if (p >= 90) return 'critical';
-    if (p >= 75) return 'warning';
+    if (p >= 92) return 'critical';
+    if (p >= 85) return 'warning';
     return 'normal';
   }
 

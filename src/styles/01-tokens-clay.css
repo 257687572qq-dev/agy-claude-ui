@@ -185,6 +185,7 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-preset="clau
   --cds-clay: #D97757;
 
   --cds-link: #E39C80;
+  --cds-blue: #5B9CF2;
   --cds-fill-accent: #D97757;
   --cds-fill-warning: #E3A858;
   --cds-fill-danger: #EF5350;

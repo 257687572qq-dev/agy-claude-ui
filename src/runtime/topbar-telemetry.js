@@ -79,8 +79,8 @@ function createTopbarTelemetry(registry, initialData) {
 
   function severityForPct(pct) {
     const p = Number(pct) || 0;
-    if (p >= 90) return 'critical';
-    if (p >= 75) return 'warning';
+    if (p >= 92) return 'critical';
+    if (p >= 85) return 'warning';
     return 'normal';
   }
 

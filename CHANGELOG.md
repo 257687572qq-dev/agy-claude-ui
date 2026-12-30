@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1 - 2026-12-30
+
+### 1:1 Native Borderless Claude Desktop Sidebar Usage Redesign
+- **Native Borderless Sidebar Usage Panel (`sidebar-quota.js`, `07-quota-metrics.css`)**: Replaced the boxed widget card, decorative dots, and pill tags with official `claude.ai/settings/usage` stacked editorial layout flush on the `#F5F4ED` sidebar — full-bleed top/bottom `0.5px` hairline dividers, exact `0px` horizontal gutter alignment with conversation rows and `Settings`, full-width `4px` Anthropic calm blue (`#2A78D6` light / `#5B9CF2` dark) progress tracks (terracotta only when `<= 15%` remaining), explicit `剩余 XX%` / `XX% left` labels, consistent duration copy (`3 小时 54 分后重置` / `29 分钟后重置`), and hover-only ghost refresh button.
+- **Topbar Telemetry Symmetry (`topbar-telemetry.js`, `07-quota-metrics.css`)**: Unified full-height `0.5px` segment dividers across all 3 topbar segments, balanced horizontal padding, slimmed context bar to `3.5px` Anthropic calm blue (warning raised to `>= 85%`), and softened `tok/s` text contrast.
+
 ## 1.5.0 - 2026-12-30
 
 ### Native Claude Topbar Telemetry, Authoritative Live Quotas & Bilingual Step Plan

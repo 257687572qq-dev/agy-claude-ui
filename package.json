@@ -1,6 +1,6 @@
 {
   "name": "agy-claude-ui",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Pure 1:1 Claude Desktop & Claude Code UI engine for Google Antigravity — zero-tampering DevToolsActivePort CDP hot-injection + native frame-0 theme presets, editorial serif/sans/WenKai typography, reversible zh-CN UI, optional 26-week token heatmap, 5h/7d quota bars & Clawd mascot.",
   "type": "module",
   "author": "Miles",
