@@ -1,6 +1,6 @@
 # Pure Claude UI for Google Antigravity (`agy-claude-ui`)
 
-[![Version](https://img.shields.io/badge/Version-v1.5.3-D97757.svg)](https://github.com/257687572qq-dev/agy-claude-ui/releases/tag/v1.5.3)
+[![Version](https://img.shields.io/badge/Version-v1.5.4-D97757.svg)](https://github.com/257687572qq-dev/agy-claude-ui/releases/tag/v1.5.4)
 [![License: MIT](https://img.shields.io/badge/License-MIT-C6613F.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.0.0-52514E.svg)](https://nodejs.org/)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-2F7D45.svg)](./package.json)

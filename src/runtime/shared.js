@@ -460,36 +460,77 @@ function createCleanupRegistry() {
   const callbacks = [];
   const timers = new Set();
   const intervals = new Set();
+  const rafs = new Set();
+  let disposed = false;
 
   return {
+    isDisposed: function () {
+      return disposed;
+    },
     onCleanup: function (fn) {
-      if (typeof fn === 'function') callbacks.push(fn);
+      if (typeof fn !== 'function') return;
+      if (disposed) {
+        try { fn(); } catch {}
+        return;
+      }
+      callbacks.push(fn);
     },
     addListener: function (target, type, handler, opts) {
-      if (!target || typeof target.addEventListener !== 'function') return;
+      if (disposed || !target || typeof target.addEventListener !== 'function') return;
       target.addEventListener(type, handler, opts);
       callbacks.push(function () {
         try { target.removeEventListener(type, handler, opts); } catch {}
       });
     },
     setTimeoutTracked: function (fn, ms) {
+      if (disposed) return null;
       const id = setTimeout(function () {
         timers.delete(id);
+        if (disposed) return;
         fn();
       }, ms);
       timers.add(id);
       return id;
     },
     setIntervalTracked: function (fn, ms) {
-      const id = setInterval(fn, ms);
+      if (disposed) return null;
+      const id = setInterval(function () {
+        if (disposed) {
+          clearInterval(id);
+          intervals.delete(id);
+          return;
+        }
+        fn();
+      }, ms);
       intervals.add(id);
       return id;
     },
+    requestAnimationFrameTracked: function (fn) {
+      if (disposed) return null;
+      if (typeof window.requestAnimationFrame !== 'function') {
+        return this.setTimeoutTracked(fn, 16);
+      }
+      const id = window.requestAnimationFrame(function (ts) {
+        rafs.delete(id);
+        if (disposed) return;
+        fn(ts);
+      });
+      rafs.add(id);
+      return id;
+    },
     runCleanup: function () {
+      if (disposed) return;
+      disposed = true;
       for (const t of timers) clearTimeout(t);
       timers.clear();
       for (const iv of intervals) clearInterval(iv);
       intervals.clear();
+      for (const r of rafs) {
+        if (typeof window.cancelAnimationFrame === 'function') {
+          try { window.cancelAnimationFrame(r); } catch {}
+        }
+      }
+      rafs.clear();
       while (callbacks.length > 0) {
         const fn = callbacks.pop();
         try { fn(); } catch {}

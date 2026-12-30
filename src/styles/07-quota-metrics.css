@@ -236,7 +236,13 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) div:has(> #ag-claude
   margin-right: 12px;
 }
 
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) #ag-claude-topbar-metrics {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) /* Hide any stale/orphaned duplicate pills lacking the live singleton marker at 0ms */
+#ag-claude-topbar-metrics:not([data-ag-live="1"]),
+#ag-claude-sidebar-quota:not([data-ag-live="1"]) {
+  display: none !important;
+}
+
+#ag-claude-topbar-metrics {
   display: inline-flex;
   align-items: center;
   gap: 0;

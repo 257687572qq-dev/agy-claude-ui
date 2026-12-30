@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.5.4 - 2026-12-30
+
+### 修复顶栏出现重复且无法点击展开的多余统计胶囊
+- **生命周期彻底防僵尸化（`shared.js`、`index.js`、`topbar-telemetry.js`、`sidebar-quota.js`）**：为 `createCleanupRegistry()` 新增 `isDisposed()` 状态锁与 `requestAnimationFrameTracked()`，彻底拦截热重载清理后未取消的 `requestAnimationFrame` 与在途异步 `contextMeterAPI.scan()` / `getQuota()` 回调复活旧实例、向顶栏重复插入已失联（弹窗已被移除、点击无反应）的旧胶囊。
+- **0ms 单例 DOM 去重与瞬时清场（`07-quota-metrics.css`、`index.js`、`topbar-telemetry.js`、`sidebar-quota.js`）**：为活跃单例节点标记 `data-ag-live="1"`，配合 CSS 零延迟屏蔽与同步 `MutationObserver` 清理，确保任何历史残留节点 0ms 消失且永不重复出现，新增行为级自动化回归单测（`15/15 PASS`）。
+
 ## 1.5.3 - 2026-12-30
 
 ### Claude Artifact 级计划面板重塑与真正永不断线的双语守护引擎

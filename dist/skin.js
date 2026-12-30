@@ -465,36 +465,77 @@ function createCleanupRegistry() {
   const callbacks = [];
   const timers = new Set();
   const intervals = new Set();
+  const rafs = new Set();
+  let disposed = false;
 
   return {
+    isDisposed: function () {
+      return disposed;
+    },
     onCleanup: function (fn) {
-      if (typeof fn === 'function') callbacks.push(fn);
+      if (typeof fn !== 'function') return;
+      if (disposed) {
+        try { fn(); } catch {}
+        return;
+      }
+      callbacks.push(fn);
     },
     addListener: function (target, type, handler, opts) {
-      if (!target || typeof target.addEventListener !== 'function') return;
+      if (disposed || !target || typeof target.addEventListener !== 'function') return;
       target.addEventListener(type, handler, opts);
       callbacks.push(function () {
         try { target.removeEventListener(type, handler, opts); } catch {}
       });
     },
     setTimeoutTracked: function (fn, ms) {
+      if (disposed) return null;
       const id = setTimeout(function () {
         timers.delete(id);
+        if (disposed) return;
         fn();
       }, ms);
       timers.add(id);
       return id;
     },
     setIntervalTracked: function (fn, ms) {
-      const id = setInterval(fn, ms);
+      if (disposed) return null;
+      const id = setInterval(function () {
+        if (disposed) {
+          clearInterval(id);
+          intervals.delete(id);
+          return;
+        }
+        fn();
+      }, ms);
       intervals.add(id);
       return id;
     },
+    requestAnimationFrameTracked: function (fn) {
+      if (disposed) return null;
+      if (typeof window.requestAnimationFrame !== 'function') {
+        return this.setTimeoutTracked(fn, 16);
+      }
+      const id = window.requestAnimationFrame(function (ts) {
+        rafs.delete(id);
+        if (disposed) return;
+        fn(ts);
+      });
+      rafs.add(id);
+      return id;
+    },
     runCleanup: function () {
+      if (disposed) return;
+      disposed = true;
       for (const t of timers) clearTimeout(t);
       timers.clear();
       for (const iv of intervals) clearInterval(iv);
       intervals.clear();
+      for (const r of rafs) {
+        if (typeof window.cancelAnimationFrame === 'function') {
+          try { window.cancelAnimationFrame(r); } catch {}
+        }
+      }
+      rafs.clear();
       while (callbacks.length > 0) {
         const fn = callbacks.pop();
         try { fn(); } catch {}
@@ -2196,6 +2237,7 @@ function createSidebarQuota(registry) {
 
   const sidebarCard = markPluginEl(document.createElement('div'));
   sidebarCard.id = 'ag-claude-sidebar-quota';
+  sidebarCard.setAttribute('data-ag-live', '1');
   sidebarCard.addEventListener('click', function (e) {
     if (e.target && e.target.closest && e.target.closest('.ag-sq-refresh')) {
       e.stopPropagation();
@@ -2244,6 +2286,7 @@ function createSidebarQuota(registry) {
   }
 
   registry.onCleanup(function () {
+    sidebarCard.removeAttribute('data-ag-live');
     sidebarCard.remove();
     brandBar.remove();
     restoreHiddenLogo();
@@ -2402,7 +2445,7 @@ function createSidebarQuota(registry) {
   }
 
   function fetchLiveQuota(force) {
-    if (!isSidebarQuotaActive()) return;
+    if (registry.isDisposed() || !isSidebarQuotaActive()) return;
     if (!force && document.hidden) return;
     const api = window.contextMeterAPI;
     if (!api || typeof api.getQuota !== 'function') return;
@@ -2415,6 +2458,7 @@ function createSidebarQuota(registry) {
       .then(function () { return api.getQuota(); })
       .then(function (res) {
         fetchInFlight = false;
+        if (registry.isDisposed()) return;
         const parsed = parseApiPools(res);
         if (parsed) {
           liveApiGroups = parsed;
@@ -2460,6 +2504,14 @@ function createSidebarQuota(registry) {
   }
 
   function syncSidebarCard() {
+    if (registry.isDisposed()) {
+      if (sidebarCard.isConnected) sidebarCard.remove();
+      return;
+    }
+    const existingCards = document.querySelectorAll('#ag-claude-sidebar-quota');
+    for (let sc = 0; sc < existingCards.length; sc++) {
+      if (existingCards[sc] !== sidebarCard) existingCards[sc].remove();
+    }
     if (!isSidebarQuotaActive()) {
       if (sidebarCard.isConnected) sidebarCard.remove();
       return;
@@ -2535,6 +2587,7 @@ function createSidebarQuota(registry) {
   }
 
   function sync() {
+    if (registry.isDisposed()) return;
     syncBrandHeader();
     syncNativeTriggerAndPopover();
     fetchLiveQuota(false);
@@ -2574,6 +2627,7 @@ function createTopbarTelemetry(registry, initialData) {
 
   const strip = markPluginEl(document.createElement('div'));
   strip.id = 'ag-claude-topbar-metrics';
+  strip.setAttribute('data-ag-live', '1');
   strip.innerHTML =
     '<div class="ag-tb-item ag-tb-speed" data-streaming="0">' +
       '<svg class="ag-tb-bolt" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -2707,7 +2761,12 @@ function createTopbarTelemetry(registry, initialData) {
   }
 
   function renderPopover(force) {
-    if (!popoverOpen) return;
+    if (!popoverOpen || registry.isDisposed()) return;
+    if (!popover.isConnected && document.body) document.body.appendChild(popover);
+    const dupPops = document.querySelectorAll('#ag-claude-heatmap-popover');
+    for (let dp = 0; dp < dupPops.length; dp++) {
+      if (dupPops[dp] !== popover) dupPops[dp].remove();
+    }
     const isZh = detectLocale() === 'zh';
     const d = analyticsData || window.__agClaudeSkinData || {};
     const ds = d.dailySummary || {};
@@ -2928,6 +2987,15 @@ function createTopbarTelemetry(registry, initialData) {
   }
 
   function renderStrip() {
+    if (registry.isDisposed()) {
+      if (strip.isConnected) strip.remove();
+      closePopover();
+      return;
+    }
+    const existingStrips = document.querySelectorAll('#ag-claude-topbar-metrics');
+    for (let e = 0; e < existingStrips.length; e++) {
+      if (existingStrips[e] !== strip) existingStrips[e].remove();
+    }
     if (!isEnabled()) {
       if (strip.isConnected) strip.remove();
       closePopover();
@@ -3033,7 +3101,7 @@ function createTopbarTelemetry(registry, initialData) {
   }
 
   function pollLiveMetrics() {
-    if (!isEnabled() || document.hidden) return;
+    if (registry.isDisposed() || !isEnabled() || document.hidden) return;
     const convId = getCurrentConvId();
     const api = window.contextMeterAPI;
     if (!convId || !api || typeof api.scan !== 'function') {
@@ -3047,6 +3115,7 @@ function createTopbarTelemetry(registry, initialData) {
       .then(function () { return api.scan(convId); })
       .then(function (res) {
         scanInFlight = false;
+        if (registry.isDisposed()) return;
         const latest = res && res.data && res.data.latest;
         if (!latest) return;
         const sp = latest.speed || {};
@@ -3075,10 +3144,11 @@ function createTopbarTelemetry(registry, initialData) {
       clearTimeout(pollTimer);
       pollTimer = null;
     }
-    if (!isEnabled() || document.hidden) return;
+    if (registry.isDisposed() || !isEnabled() || document.hidden) return;
     const delay = isGeneratingNow() ? 1200 : 12000;
     pollTimer = registry.setTimeoutTracked(function () {
       pollTimer = null;
+      if (registry.isDisposed()) return;
       pollLiveMetrics();
       schedulePoll();
     }, delay);
@@ -3086,9 +3156,11 @@ function createTopbarTelemetry(registry, initialData) {
 
   usageBtn.addEventListener('click', function (e) {
     e.stopPropagation();
+    if (registry.isDisposed()) return;
     popoverOpen = !popoverOpen;
     usageBtn.setAttribute('aria-expanded', popoverOpen ? 'true' : 'false');
     if (popoverOpen) {
+      if (!popover.isConnected && document.body) document.body.appendChild(popover);
       popover.classList.remove('ag-hidden');
       renderPopover(true);
     } else {
@@ -3113,11 +3185,13 @@ function createTopbarTelemetry(registry, initialData) {
 
   registry.onCleanup(function () {
     if (pollTimer) clearTimeout(pollTimer);
+    strip.removeAttribute('data-ag-live');
     strip.remove();
     popover.remove();
   });
 
   function sync() {
+    if (registry.isDisposed()) return;
     const convId = getCurrentConvId();
     const convChanged = convId !== lastConvId;
     lastConvId = convId;
@@ -3129,6 +3203,7 @@ function createTopbarTelemetry(registry, initialData) {
   }
 
   function setData(nextData) {
+    if (registry.isDisposed()) return;
     analyticsData = nextData;
     renderStrip();
     if (popoverOpen) renderPopover(true);
@@ -4269,6 +4344,7 @@ function createSettingsPanel(registry) {
   const settingsPanel = safeRun('createSettingsPanel', function () { return createSettingsPanel(registry); }) || null;
 
   function syncAll() {
+    if (registry.isDisposed() || window.__agSkinGeneration !== generation) return;
     safeRun('pauseCompetingUiAddons', function () { pauseCompetingUiAddons(false); });
     syncThemeAttr();
     syncWindowHiddenAttr();
@@ -4284,6 +4360,7 @@ function createSettingsPanel(registry) {
   }
 
   function setData(payload) {
+    if (registry.isDisposed() || window.__agSkinGeneration !== generation) return;
     window.__agClaudeSkinData = payload;
     if (dashboard && dashboard.setData) safeRun('dashboard.setData', function () { dashboard.setData(payload); });
     if (sidebarQuota && sidebarQuota.setData) safeRun('sidebarQuota.setData', function () { sidebarQuota.setData(payload); });
@@ -4299,7 +4376,7 @@ function createSettingsPanel(registry) {
   }
 
   window.__agClaudeSkin = {
-    version: '1.5.0',
+    version: '1.5.4',
     generation: generation,
     sync: syncAll,
     setData: setData,
@@ -4324,21 +4401,18 @@ function createSettingsPanel(registry) {
   let syncScheduled = false;
   let lastSyncTs = 0;
   function scheduleSync() {
-    if (syncScheduled) return;
+    if (syncScheduled || registry.isDisposed() || window.__agSkinGeneration !== generation) return;
     syncScheduled = true;
     const elapsed = Date.now() - lastSyncTs;
     const waitMs = elapsed >= 120 ? 0 : 120 - elapsed;
     registry.setTimeoutTracked(function () {
       const run = function () {
         syncScheduled = false;
+        if (registry.isDisposed() || window.__agSkinGeneration !== generation) return;
         lastSyncTs = Date.now();
         syncAll();
       };
-      if (typeof window.requestAnimationFrame === 'function') {
-        window.requestAnimationFrame(run);
-      } else {
-        run();
-      }
+      registry.requestAnimationFrameTracked(run);
     }, waitMs);
   }
 
@@ -4357,6 +4431,19 @@ function createSettingsPanel(registry) {
 
       for (let i = 0; i < mutations.length; i++) {
         const m = mutations[i];
+        // Immediately purge any stale pre-fix zombie duplicate pills synchronously (0ms, zero flicker)
+        if (m.type === 'childList' && m.addedNodes && m.addedNodes.length) {
+          for (let z = 0; z < m.addedNodes.length; z++) {
+            const an = m.addedNodes[z];
+            if (
+              an && an.nodeType === 1 &&
+              (an.id === 'ag-claude-topbar-metrics' || an.id === 'ag-claude-sidebar-quota') &&
+              an.getAttribute('data-ag-live') !== '1'
+            ) {
+              an.remove();
+            }
+          }
+        }
         const target = m.target;
         const el = target && target.nodeType === 1 ? target : target && target.parentElement;
         if (!el) continue;

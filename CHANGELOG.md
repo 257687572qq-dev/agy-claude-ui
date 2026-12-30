@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.4 - 2026-12-30
+
+### Duplicate Unclickable Topbar Pill Fix & Strict Lifecycle Disposal
+- **Lifecycle Disposal Hardening (`shared.js`, `index.js`, `topbar-telemetry.js`, `sidebar-quota.js`)**: Added `isDisposed()` and `requestAnimationFrameTracked()` to `createCleanupRegistry()` so post-cleanup `requestAnimationFrame`, timers, and in-flight async promises (`contextMeterAPI.scan()` / `getQuota()`) can never revive a detached instance or re-insert an orphaned unclickable pill after hot-reload.
+- **Zero-Flicker Singleton DOM Guard (`07-quota-metrics.css`, `index.js`, `topbar-telemetry.js`, `sidebar-quota.js`)**: Tagged live singleton nodes with `data-ag-live="1"`, added 0ms CSS + synchronous `MutationObserver` suppression of any stale duplicate `#ag-claude-topbar-metrics` or `#ag-claude-sidebar-quota` node, and added an automated behavior regression test (`15/15` unit tests PASS).
+
 ## 1.5.3 - 2026-12-30
 
 ### Claude Artifact Step-Plan Redesign & Bulletproof WMI Job-Free Bilingual Engine

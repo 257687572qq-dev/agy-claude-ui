@@ -26,6 +26,7 @@
   const settingsPanel = safeRun('createSettingsPanel', function () { return createSettingsPanel(registry); }) || null;
 
   function syncAll() {
+    if (registry.isDisposed() || window.__agSkinGeneration !== generation) return;
     safeRun('pauseCompetingUiAddons', function () { pauseCompetingUiAddons(false); });
     syncThemeAttr();
     syncWindowHiddenAttr();
@@ -41,6 +42,7 @@
   }
 
   function setData(payload) {
+    if (registry.isDisposed() || window.__agSkinGeneration !== generation) return;
     window.__agClaudeSkinData = payload;
     if (dashboard && dashboard.setData) safeRun('dashboard.setData', function () { dashboard.setData(payload); });
     if (sidebarQuota && sidebarQuota.setData) safeRun('sidebarQuota.setData', function () { sidebarQuota.setData(payload); });
@@ -56,7 +58,7 @@
   }
 
   window.__agClaudeSkin = {
-    version: '1.5.0',
+    version: '1.5.4',
     generation: generation,
     sync: syncAll,
     setData: setData,
@@ -81,21 +83,18 @@
   let syncScheduled = false;
   let lastSyncTs = 0;
   function scheduleSync() {
-    if (syncScheduled) return;
+    if (syncScheduled || registry.isDisposed() || window.__agSkinGeneration !== generation) return;
     syncScheduled = true;
     const elapsed = Date.now() - lastSyncTs;
     const waitMs = elapsed >= 120 ? 0 : 120 - elapsed;
     registry.setTimeoutTracked(function () {
       const run = function () {
         syncScheduled = false;
+        if (registry.isDisposed() || window.__agSkinGeneration !== generation) return;
         lastSyncTs = Date.now();
         syncAll();
       };
-      if (typeof window.requestAnimationFrame === 'function') {
-        window.requestAnimationFrame(run);
-      } else {
-        run();
-      }
+      registry.requestAnimationFrameTracked(run);
     }, waitMs);
   }
 
@@ -114,6 +113,19 @@
 
       for (let i = 0; i < mutations.length; i++) {
         const m = mutations[i];
+        // Immediately purge any stale pre-fix zombie duplicate pills synchronously (0ms, zero flicker)
+        if (m.type === 'childList' && m.addedNodes && m.addedNodes.length) {
+          for (let z = 0; z < m.addedNodes.length; z++) {
+            const an = m.addedNodes[z];
+            if (
+              an && an.nodeType === 1 &&
+              (an.id === 'ag-claude-topbar-metrics' || an.id === 'ag-claude-sidebar-quota') &&
+              an.getAttribute('data-ag-live') !== '1'
+            ) {
+              an.remove();
+            }
+          }
+        }
         const target = m.target;
         const el = target && target.nodeType === 1 ? target : target && target.parentElement;
         if (!el) continue;

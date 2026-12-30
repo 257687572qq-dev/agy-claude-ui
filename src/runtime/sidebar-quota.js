@@ -11,6 +11,7 @@ function createSidebarQuota(registry) {
 
   const sidebarCard = markPluginEl(document.createElement('div'));
   sidebarCard.id = 'ag-claude-sidebar-quota';
+  sidebarCard.setAttribute('data-ag-live', '1');
   sidebarCard.addEventListener('click', function (e) {
     if (e.target && e.target.closest && e.target.closest('.ag-sq-refresh')) {
       e.stopPropagation();
@@ -59,6 +60,7 @@ function createSidebarQuota(registry) {
   }
 
   registry.onCleanup(function () {
+    sidebarCard.removeAttribute('data-ag-live');
     sidebarCard.remove();
     brandBar.remove();
     restoreHiddenLogo();
@@ -217,7 +219,7 @@ function createSidebarQuota(registry) {
   }
 
   function fetchLiveQuota(force) {
-    if (!isSidebarQuotaActive()) return;
+    if (registry.isDisposed() || !isSidebarQuotaActive()) return;
     if (!force && document.hidden) return;
     const api = window.contextMeterAPI;
     if (!api || typeof api.getQuota !== 'function') return;
@@ -230,6 +232,7 @@ function createSidebarQuota(registry) {
       .then(function () { return api.getQuota(); })
       .then(function (res) {
         fetchInFlight = false;
+        if (registry.isDisposed()) return;
         const parsed = parseApiPools(res);
         if (parsed) {
           liveApiGroups = parsed;
@@ -275,6 +278,14 @@ function createSidebarQuota(registry) {
   }
 
   function syncSidebarCard() {
+    if (registry.isDisposed()) {
+      if (sidebarCard.isConnected) sidebarCard.remove();
+      return;
+    }
+    const existingCards = document.querySelectorAll('#ag-claude-sidebar-quota');
+    for (let sc = 0; sc < existingCards.length; sc++) {
+      if (existingCards[sc] !== sidebarCard) existingCards[sc].remove();
+    }
     if (!isSidebarQuotaActive()) {
       if (sidebarCard.isConnected) sidebarCard.remove();
       return;
@@ -350,6 +361,7 @@ function createSidebarQuota(registry) {
   }
 
   function sync() {
+    if (registry.isDisposed()) return;
     syncBrandHeader();
     syncNativeTriggerAndPopover();
     fetchLiveQuota(false);

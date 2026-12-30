@@ -1,11 +1,11 @@
 {
   "name": "agy-claude-ui",
-  "version": "1.5.3",
-  "builtAt": "2026-12-30T08:10:29.819Z",
-  "cssBytes": 130271,
-  "jsBytes": 164446,
-  "cssSha256": "104c1046f3e4466722d216809ffe1152bb0c0fcfbb758960f0af26b834e4b319",
-  "jsSha256": "ccd3c66c77733cafc51cb9889015e565842e55ffa84a303981d30f6bb4820871",
+  "version": "1.5.4",
+  "builtAt": "2026-12-30T08:51:00.101Z",
+  "cssBytes": 130491,
+  "jsBytes": 167906,
+  "cssSha256": "e545a22d92331b26af3165d179592518fa212468a83830de7e6b9e89a8991c22",
+  "jsSha256": "893b450ca923bc7527ef1685c7371a363281c88719cd98702133f378199b2029",
   "styleModules": [
     "00-fonts.css",
     "01-tokens-clay.css",

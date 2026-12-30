@@ -185,3 +185,38 @@ test('step-bilingual has localStorage cache + retry timeout, daemon has crash gu
   assert.equal(psCmd.includes('\\"'), false, 'PowerShell WMI command must never use JS backslash-escaped quotes');
   assert.match(psCmd, /CommandLine = 'wscript\.exe \/\/B \/\/Nologo "C:\\Users\\Demo\\launch-hidden\.vbs"'/);
 });
+
+test('cleanup registry blocks post-disposal timers/RAFs and topbar/sidebar enforce singleton DOM dedupe', () => {
+  const sharedJs = readFileSync(join(ROOT, 'src', 'runtime', 'shared.js'), 'utf8');
+  const topbarJs = readFileSync(join(ROOT, 'src', 'runtime', 'topbar-telemetry.js'), 'utf8');
+  const quotaJs = readFileSync(join(ROOT, 'src', 'runtime', 'sidebar-quota.js'), 'utf8');
+  const indexJs = readFileSync(join(ROOT, 'src', 'runtime', 'index.js'), 'utf8');
+
+  // Execute createCleanupRegistry in isolation to prove disposal semantics
+  const cancelledRafs = [];
+  let rafSeq = 0;
+  const mockWindow = {
+    requestAnimationFrame: () => ++rafSeq,
+    cancelAnimationFrame: (id) => cancelledRafs.push(id),
+  };
+  const fn = new Function('window', `${sharedJs}\nreturn createCleanupRegistry;`);
+  const createCleanupRegistry = fn(mockWindow);
+  const reg = createCleanupRegistry();
+  assert.equal(reg.isDisposed(), false);
+  const rafId = reg.requestAnimationFrameTracked(() => {});
+  assert.equal(rafId, 1);
+  reg.runCleanup();
+  assert.equal(reg.isDisposed(), true);
+  assert.deepEqual(cancelledRafs, [1]);
+  assert.equal(reg.setTimeoutTracked(() => {}, 10), null);
+  assert.equal(reg.setIntervalTracked(() => {}, 10), null);
+  assert.equal(reg.requestAnimationFrameTracked(() => {}), null);
+
+  // Verify singleton DOM dedupe + disposal guards in live widgets
+  assert.match(topbarJs, /querySelectorAll\('#ag-claude-topbar-metrics'\)/);
+  assert.match(topbarJs, /setAttribute\('data-ag-live', '1'\)/);
+  assert.match(topbarJs, /if \(registry\.isDisposed\(\)\) return;/);
+  assert.match(quotaJs, /querySelectorAll\('#ag-claude-sidebar-quota'\)/);
+  assert.match(quotaJs, /if \(registry\.isDisposed\(\)\) return;/);
+  assert.match(indexJs, /requestAnimationFrameTracked\(run\)/);
+});

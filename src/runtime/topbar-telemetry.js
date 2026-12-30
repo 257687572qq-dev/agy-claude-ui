@@ -15,6 +15,7 @@ function createTopbarTelemetry(registry, initialData) {
 
   const strip = markPluginEl(document.createElement('div'));
   strip.id = 'ag-claude-topbar-metrics';
+  strip.setAttribute('data-ag-live', '1');
   strip.innerHTML =
     '<div class="ag-tb-item ag-tb-speed" data-streaming="0">' +
       '<svg class="ag-tb-bolt" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -148,7 +149,12 @@ function createTopbarTelemetry(registry, initialData) {
   }
 
   function renderPopover(force) {
-    if (!popoverOpen) return;
+    if (!popoverOpen || registry.isDisposed()) return;
+    if (!popover.isConnected && document.body) document.body.appendChild(popover);
+    const dupPops = document.querySelectorAll('#ag-claude-heatmap-popover');
+    for (let dp = 0; dp < dupPops.length; dp++) {
+      if (dupPops[dp] !== popover) dupPops[dp].remove();
+    }
     const isZh = detectLocale() === 'zh';
     const d = analyticsData || window.__agClaudeSkinData || {};
     const ds = d.dailySummary || {};
@@ -369,6 +375,15 @@ function createTopbarTelemetry(registry, initialData) {
   }
 
   function renderStrip() {
+    if (registry.isDisposed()) {
+      if (strip.isConnected) strip.remove();
+      closePopover();
+      return;
+    }
+    const existingStrips = document.querySelectorAll('#ag-claude-topbar-metrics');
+    for (let e = 0; e < existingStrips.length; e++) {
+      if (existingStrips[e] !== strip) existingStrips[e].remove();
+    }
     if (!isEnabled()) {
       if (strip.isConnected) strip.remove();
       closePopover();
@@ -474,7 +489,7 @@ function createTopbarTelemetry(registry, initialData) {
   }
 
   function pollLiveMetrics() {
-    if (!isEnabled() || document.hidden) return;
+    if (registry.isDisposed() || !isEnabled() || document.hidden) return;
     const convId = getCurrentConvId();
     const api = window.contextMeterAPI;
     if (!convId || !api || typeof api.scan !== 'function') {
@@ -488,6 +503,7 @@ function createTopbarTelemetry(registry, initialData) {
       .then(function () { return api.scan(convId); })
       .then(function (res) {
         scanInFlight = false;
+        if (registry.isDisposed()) return;
         const latest = res && res.data && res.data.latest;
         if (!latest) return;
         const sp = latest.speed || {};
@@ -516,10 +532,11 @@ function createTopbarTelemetry(registry, initialData) {
       clearTimeout(pollTimer);
       pollTimer = null;
     }
-    if (!isEnabled() || document.hidden) return;
+    if (registry.isDisposed() || !isEnabled() || document.hidden) return;
     const delay = isGeneratingNow() ? 1200 : 12000;
     pollTimer = registry.setTimeoutTracked(function () {
       pollTimer = null;
+      if (registry.isDisposed()) return;
       pollLiveMetrics();
       schedulePoll();
     }, delay);
@@ -527,9 +544,11 @@ function createTopbarTelemetry(registry, initialData) {
 
   usageBtn.addEventListener('click', function (e) {
     e.stopPropagation();
+    if (registry.isDisposed()) return;
     popoverOpen = !popoverOpen;
     usageBtn.setAttribute('aria-expanded', popoverOpen ? 'true' : 'false');
     if (popoverOpen) {
+      if (!popover.isConnected && document.body) document.body.appendChild(popover);
       popover.classList.remove('ag-hidden');
       renderPopover(true);
     } else {
@@ -554,11 +573,13 @@ function createTopbarTelemetry(registry, initialData) {
 
   registry.onCleanup(function () {
     if (pollTimer) clearTimeout(pollTimer);
+    strip.removeAttribute('data-ag-live');
     strip.remove();
     popover.remove();
   });
 
   function sync() {
+    if (registry.isDisposed()) return;
     const convId = getCurrentConvId();
     const convChanged = convId !== lastConvId;
     lastConvId = convId;
@@ -570,6 +591,7 @@ function createTopbarTelemetry(registry, initialData) {
   }
 
   function setData(nextData) {
+    if (registry.isDisposed()) return;
     analyticsData = nextData;
     renderStrip();
     if (popoverOpen) renderPopover(true);
