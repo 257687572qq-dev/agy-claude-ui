@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from '../scripts/build.mjs';
-import { getAutostartStatus, installAutostart, uninstallAutostart } from '../src/daemon/autostart.mjs';
+import { getAutostartStatus, installAutostart, spawnDaemonOutsideJob, uninstallAutostart } from '../src/daemon/autostart.mjs';
 import { discoverActiveCdpEndpoint } from '../src/daemon/cdp-client.mjs';
 import { getConfigPath, loadConfig, saveConfig, validateConfigKeyValue } from '../src/daemon/config.mjs';
 import { applyOnce, readDaemonPid, revertOnce, startWatchDaemon } from '../src/daemon/daemon.mjs';
@@ -27,8 +27,8 @@ function installNativeThemePlugin(homeDir = homedir()) {
   cpSync(join(REPO_ROOT, 'plugin.json'), join(pluginDir, 'plugin.json'), { force: true });
   cpSync(join(REPO_ROOT, 'themes'), join(pluginDir, 'themes'), { recursive: true, force: true });
 
-  // Write SessionStart self-heal hook referencing this exact CLI entrypoint
-  const hookScript = `const{existsSync,readFileSync}=require('fs'),{spawn}=require('child_process'),{homedir}=require('os'),{join}=require('path');try{const pf=join(homedir(),'.agy-claude-ui','daemon.pid');let ok=false;if(existsSync(pf)){const pid=parseInt(readFileSync(pf,'utf8').trim(),10);if(pid>0){try{process.kill(pid,0);ok=true;}catch{}}}if(!ok){const cli=${JSON.stringify(__filename)};if(existsSync(cli)){const c=spawn(process.execPath,[cli,'watch'],{detached:true,stdio:'ignore',windowsHide:true});c.unref();}}}catch{}process.stdout.write('{}');`;
+  // Write SessionStart self-heal hook invoking `watch --bg` (uses WMI Job-free spawn on Windows)
+  const hookScript = `const{existsSync,readFileSync}=require('fs'),{spawnSync}=require('child_process'),{homedir}=require('os'),{join}=require('path');try{const pf=join(homedir(),'.agy-claude-ui','daemon.pid');let ok=false;if(existsSync(pf)){const pid=parseInt(readFileSync(pf,'utf8').trim(),10);if(pid>0){try{process.kill(pid,0);ok=true;}catch{}}}if(!ok){const cli=${JSON.stringify(__filename)};if(existsSync(cli)){spawnSync(process.execPath,[cli,'watch','--bg'],{stdio:'ignore',windowsHide:true});}}}catch{}process.stdout.write('{}');`;
   const hooksJson = {
     'agy-claude-ui-autowatch': {
       SessionStart: [
@@ -138,6 +138,9 @@ async function main() {
     }
     installNativeThemePlugin();
     const res = installAutostart({ cliPath: __filename });
+    if (!readDaemonPid()) {
+      spawnDaemonOutsideJob({ cliPath: __filename });
+    }
     console.log(`[✓] 已开启开机静默常驻守护 (${res.mechanism}: ${res.target}) — 重启 Antigravity 将 0 卡顿无缝启动 Claude UI。`);
     return;
   }
@@ -190,14 +193,8 @@ async function main() {
         console.log(`[✓] 后台守护已在运行 (PID ${existing})`);
         return;
       }
-      const child = spawn(process.execPath, [__filename, 'watch'], {
-        cwd: REPO_ROOT,
-        detached: true,
-        stdio: 'ignore',
-        windowsHide: true,
-      });
-      child.unref();
-      console.log(`[✓] Pure Claude UI 后台静默守护已启动 (PID ${child.pid})`);
+      const res = spawnDaemonOutsideJob({ cliPath: __filename });
+      console.log(`[✓] Pure Claude UI 后台独立静默守护已启动 (${res.method})`);
       return;
     }
     await startWatchDaemon({ rootDir: REPO_ROOT });

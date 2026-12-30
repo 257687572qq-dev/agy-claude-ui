@@ -1,5 +1,5 @@
 // autostart.mjs — Zero-window OS Auto-Start & Self-Healing Daemon Registration (Win32 / macOS / Linux)
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -11,6 +11,7 @@ const REPO_ROOT = resolve(__dirname, '..', '..');
 const CLI_ENTRY = join(REPO_ROOT, 'bin', 'agy-claude-ui.mjs');
 
 export const WIN_TASK_NAME = 'AgyClaudeUiDaemon';
+export const WIN_WATCHDOG_TASK = 'AgyClaudeUiWatchdog';
 export const MAC_LABEL = 'com.agy-claude-ui.daemon';
 export const LINUX_UNIT = 'agy-claude-ui.service';
 
@@ -32,6 +33,43 @@ export function buildHiddenVbsContent(nodePath = process.execPath, cliPath = CLI
   ].join('\r\n');
 }
 
+/**
+ * Spawns the background watcher completely outside any parent Windows Job Object
+ * (such as Antigravity's terminal/hook runner) via WMI `Win32_Process.Create`,
+ * so closing or restarting Antigravity never kills the daemon.
+ */
+export function spawnDaemonOutsideJob({
+  platform = process.platform,
+  homeDir = homedir(),
+  nodePath = process.execPath,
+  cliPath = CLI_ENTRY,
+} = {}) {
+  if (platform === 'win32') {
+    const stateDir = getStateDir(homeDir);
+    mkdirSync(stateDir, { recursive: true });
+    const vbsPath = getHiddenVbsLauncherPath(homeDir);
+    writeFileSync(vbsPath, buildHiddenVbsContent(nodePath, cliPath), 'utf8');
+    try {
+      const cmdLine = `wscript.exe //B //Nologo "${vbsPath}"`;
+      const ps = `$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = ${JSON.stringify(cmdLine)} }; if ($r.ReturnValue -ne 0) { exit 1 }`;
+      execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], {
+        stdio: 'ignore',
+        windowsHide: true,
+      });
+      return { ok: true, method: 'wmi-jobfree' };
+    } catch {}
+  }
+
+  const child = spawn(nodePath, [cliPath, 'watch'], {
+    cwd: REPO_ROOT,
+    detached: true,
+    stdio: 'ignore',
+    windowsHide: true,
+  });
+  child.unref();
+  return { ok: true, method: 'detached-spawn', pid: child.pid };
+}
+
 export function installAutostart({
   platform = process.platform,
   homeDir = homedir(),
@@ -47,32 +85,28 @@ export function installAutostart({
     const vbsContent = buildHiddenVbsContent(nodePath, cliPath);
     writeFileSync(vbsPath, vbsContent, 'utf8');
 
-    // Primary: Windows Scheduled Task (AtLogOn + 5-min lightweight idempotent watchdog, 0 console flash)
-    const psScript = `
-$ErrorActionPreference = 'Stop'
-$vbs = ${JSON.stringify(vbsPath)}
-$action = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument ('//B //Nologo "' + $vbs + '"')
-$tLogon = New-ScheduledTaskTrigger -AtLogOn
-$tWatch = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5)
-$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero)
-Register-ScheduledTask -TaskName '${WIN_TASK_NAME}' -Action $action -Trigger @($tLogon, $tWatch) -Settings $settings -Description 'Pure Claude UI zero-lag background daemon for Google Antigravity' -Force | Out-Null
-`;
+    // 1. User Startup folder hidden VBS (runs at Windows logon with zero admin elevation & 0 console flash)
+    const startupVbs = getWinStartupFallbackVbsPath(homeDir, env);
+    mkdirSync(dirname(startupVbs), { recursive: true });
+    writeFileSync(startupVbs, vbsContent, 'utf8');
+
+    // 2. Non-admin 5-minute Task Scheduler self-heal watchdog (keeps daemon alive 24/7 even if killed)
+    let hasWatchdog = false;
     try {
-      execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', psScript], {
-        stdio: 'pipe',
-        windowsHide: true,
-      });
-      // Remove duplicate Startup folder VBS if Task Scheduler succeeded
-      const fallbackVbs = getWinStartupFallbackVbsPath(homeDir, env);
-      if (existsSync(fallbackVbs)) rmSync(fallbackVbs, { force: true });
-      return { ok: true, mechanism: 'scheduled-task', target: WIN_TASK_NAME, launcher: vbsPath };
-    } catch {
-      // Fallback: Windows Startup folder hidden VBS (zero admin rights required)
-      const fallbackVbs = getWinStartupFallbackVbsPath(homeDir, env);
-      mkdirSync(dirname(fallbackVbs), { recursive: true });
-      writeFileSync(fallbackVbs, vbsContent, 'utf8');
-      return { ok: true, mechanism: 'startup-folder', target: fallbackVbs, launcher: vbsPath };
-    }
+      execFileSync(
+        'schtasks.exe',
+        ['/Create', '/TN', WIN_WATCHDOG_TASK, '/TR', `wscript.exe //B //Nologo "${vbsPath}"`, '/SC', 'MINUTE', '/MO', '5', '/F'],
+        { stdio: 'ignore', windowsHide: true },
+      );
+      hasWatchdog = true;
+    } catch {}
+
+    return {
+      ok: true,
+      mechanism: hasWatchdog ? 'startup+watchdog' : 'startup-folder',
+      target: hasWatchdog ? `${WIN_WATCHDOG_TASK} + Startup VBS` : startupVbs,
+      launcher: vbsPath,
+    };
   }
 
   if (platform === 'darwin') {
@@ -141,14 +175,12 @@ export function uninstallAutostart({
   let removed = false;
 
   if (platform === 'win32') {
-    try {
-      execFileSync(
-        'powershell.exe',
-        ['-NoProfile', '-NonInteractive', '-Command', `Unregister-ScheduledTask -TaskName '${WIN_TASK_NAME}' -Confirm:$false -ErrorAction Stop`],
-        { stdio: 'ignore', windowsHide: true },
-      );
-      removed = true;
-    } catch {}
+    for (const tn of [WIN_TASK_NAME, WIN_WATCHDOG_TASK]) {
+      try {
+        execFileSync('schtasks.exe', ['/Delete', '/TN', tn, '/F'], { stdio: 'ignore', windowsHide: true });
+        removed = true;
+      } catch {}
+    }
     for (const f of [getWinStartupFallbackVbsPath(homeDir, env), getHiddenVbsLauncherPath(homeDir)]) {
       if (existsSync(f)) {
         rmSync(f, { force: true });
@@ -183,19 +215,19 @@ export function getAutostartStatus({
   env = process.env,
 } = {}) {
   if (platform === 'win32') {
-    try {
-      const out = execFileSync(
-        'powershell.exe',
-        ['-NoProfile', '-NonInteractive', '-Command', `(Get-ScheduledTask -TaskName '${WIN_TASK_NAME}' -ErrorAction Stop).State`],
-        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true },
-      ).trim();
-      if (out && out.toLowerCase() !== 'disabled') {
-        return { enabled: true, mechanism: 'scheduled-task', detail: `${WIN_TASK_NAME} (${out})` };
-      }
-    } catch {}
     const fallbackVbs = getWinStartupFallbackVbsPath(homeDir, env);
-    if (existsSync(fallbackVbs)) {
-      return { enabled: true, mechanism: 'startup-folder', detail: fallbackVbs };
+    const hasStartup = existsSync(fallbackVbs);
+    let hasWatchdog = false;
+    try {
+      execFileSync('schtasks.exe', ['/Query', '/TN', WIN_WATCHDOG_TASK], { stdio: 'ignore', windowsHide: true });
+      hasWatchdog = true;
+    } catch {}
+    if (hasStartup || hasWatchdog) {
+      return {
+        enabled: true,
+        mechanism: hasStartup && hasWatchdog ? 'startup+watchdog' : hasWatchdog ? 'watchdog-task' : 'startup-folder',
+        detail: [hasStartup ? 'Startup VBS' : '', hasWatchdog ? WIN_WATCHDOG_TASK : ''].filter(Boolean).join(' + '),
+      };
     }
     return { enabled: false, mechanism: 'none', detail: '' };
   }
