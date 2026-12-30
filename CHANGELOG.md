@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 - 2026-12-30
+
+### Official Claude Desktop Full UI Alignment
+- **Shimmer Status Text & Rotating Claude Starburst Loader**: Defined `--cds-shimmer-ink` / `--cds-shimmer-peak` across Clay & Classic palettes and applied `background-clip: text` directly to leaf `.shimmer-text-content` inline boxes, fixing a Chromium CSS variable/clipping bug that rendered active thinking/tool status text invisible; set Official Anthropic Claude's rotating 12-ray Terracotta Starburst (`spark`) as the default active loader (with 4-lane kinetic `dots` switchable in Settings).
+- **Seamless Top-Right Titlebar & Uniform 7px Rounded-Square Controls**: Cleared leftover `--shell-canvas` beige patches behind `window-controls-reserve` and `toggle-aux-sidebar`, unified all header/sidebar icon buttons from `9999px` circles to Official Claude `7px` rounded-square ghost buttons, and added clean Windows close-button hover styling.
+- **Composer, Checklist, Inline Code & Attachment Polish**: Styled idle `voice-live-pill` as a quiet ghost button (removing the pitch-black circle), converted the active Stop button to Claude's deep warm charcoal `#141413` rounded-9px button with crisp white square, switched inline `code` to borderless warm stone pills, upgraded the Step Plan active step indicator to a `14×14` terracotta ring spinner, removed concentric double borders on `changed-files-card`, framed uploaded image thumbnails on warm stone matte (`object-fit: contain`), and softened popover shadows & sidebar row timestamps.
+
 ## 1.1.0 - 2026-12-30
 
 ### Performance & Seamless Startup

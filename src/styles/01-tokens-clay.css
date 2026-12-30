@@ -64,6 +64,10 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) {
   --cds-text-secondary: #52514E;
   --cds-text-muted: #828079;
   --cds-text-on-accent: #FFFFFF;
+  --cds-shimmer-ink: #78766E;
+  --cds-shimmer-peak: #141413;
+  --cds-scrollbar-thumb: rgba(20, 20, 19, 0.16);
+  --cds-scrollbar-thumb-hover: rgba(20, 20, 19, 0.30);
 
   --cds-accent: #C6613F;
   --cds-accent-hover: #D97757;
@@ -82,11 +86,11 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) {
   --cds-warning: #9A6A0B;
   --cds-error: #C4352F;
 
-  /* Official @ant/cds Dual-Ring & Popover Shadows */
+  /* Official @ant/cds Dual-Ring & Diffused Warm Popover Shadows */
   --cds-shadow-composer: 0 4px 20px rgba(20, 20, 19, 0.04), 0 1px 2px rgba(20, 20, 19, 0.025);
   --cds-shadow-composer-hover: 0 6px 24px rgba(20, 20, 19, 0.065), 0 1px 3px rgba(20, 20, 19, 0.035);
   --cds-shadow-composer-focus: 0 6px 26px rgba(20, 20, 19, 0.08), 0 1px 3px rgba(20, 20, 19, 0.04);
-  --cds-shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.07);
+  --cds-shadow-popover: 0 10px 28px -4px rgba(20, 20, 19, 0.085), 0 2px 6px -1px rgba(20, 20, 19, 0.04);
   --cds-shadow-card: var(--cds-shadow-composer);
 
   --cds-heatmap-0: #EAE7DF;
@@ -131,7 +135,7 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) {
   --error: var(--cds-error) !important;
   --home-glow: transparent !important;
   --scrim: rgba(20, 20, 19, 0.28) !important;
-  --code-foreground: #9E3D26 !important;
+  --code-foreground: #2D2B28 !important;
   --editor-code-block-background: var(--cds-bg-code) !important;
   --editor-selection-background: rgba(198, 97, 63, 0.18) !important;
   --focus-ring-color: rgba(198, 97, 63, 0.32) !important;
@@ -168,6 +172,10 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-preset="clau
   --cds-text-secondary: #C3C2B7;
   --cds-text-muted: #898781;
   --cds-text-on-accent: #FFFFFF;
+  --cds-shimmer-ink: #929088;
+  --cds-shimmer-peak: #F5F3EC;
+  --cds-scrollbar-thumb: rgba(240, 238, 230, 0.16);
+  --cds-scrollbar-thumb-hover: rgba(240, 238, 230, 0.30);
 
   --cds-accent: #C6613F;
   --cds-accent-hover: #D97757;

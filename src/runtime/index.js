@@ -51,7 +51,7 @@
   }
 
   window.__agClaudeSkin = {
-    version: '1.1.0',
+    version: '1.2.0',
     generation: generation,
     sync: syncAll,
     setData: setData,

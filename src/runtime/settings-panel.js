@@ -13,6 +13,7 @@ function createSettingsPanel(registry) {
       if (next.style) root.setAttribute('data-ag-style', next.style);
       if (next.latinFont) root.setAttribute('data-ag-latin', next.latinFont);
       if (next.cjkFont) root.setAttribute('data-ag-cjk', next.cjkFont);
+      if (next.loaderStyle) root.setAttribute('data-ag-loader', next.loaderStyle);
       if (next.homeMode) root.setAttribute('data-ag-home-mode', next.homeMode);
       root.setAttribute('data-ag-sidebar-quota', next.sidebarQuota === false ? '0' : '1');
       root.setAttribute('data-ag-clawd', next.clawdMascot === true ? '1' : '0');
@@ -154,6 +155,18 @@ function createSettingsPanel(registry) {
             ? [['serif', '官方衬线'], ['sans', '现代无衬线'], ['wenkai', '霞鹜文楷']]
             : [['serif', 'Editorial Serif'], ['sans', 'Clean Sans'], ['wenkai', 'WenKai']],
           cfg.cjkFont === 'system' ? 'sans' : (cfg.cjkFont || 'serif'),
+        ),
+      ),
+    );
+
+    card.appendChild(
+      buildRow(
+        isZh ? '思考加载图标' : 'Thinking Loader',
+        isZh ? '官方 Claude 旋转呼吸星芒（默认）或 四车道律动圆点，右侧同步显示流光状态文字' : 'Official rotating Claude Starburst or 4-lane kinetic dots beside shimmer status text',
+        buildSegmented(
+          'loaderStyle',
+          isZh ? [['spark', 'Claude 星芒'], ['dots', '律动圆点']] : [['spark', 'Claude Spark'], ['dots', 'Kinetic Dots']],
+          cfg.loaderStyle || 'spark',
         ),
       ),
     );

@@ -193,6 +193,7 @@ export function compileBootstrapExpression({
         root.setAttribute('data-ag-style', (init.config && init.config.style) || 'clay');
         root.setAttribute('data-ag-latin', (init.config && init.config.latinFont) || 'claude');
         root.setAttribute('data-ag-cjk', (init.config && init.config.cjkFont) || 'serif');
+        root.setAttribute('data-ag-loader', (init.config && init.config.loaderStyle) || 'spark');
         root.setAttribute('data-ag-home-mode', (init.config && init.config.homeMode) || 'minimal');
         root.setAttribute('data-ag-sidebar-quota', init.config && init.config.sidebarQuota === true ? '1' : '0');
         root.setAttribute('data-ag-clawd', init.config && init.config.clawdMascot === true ? '1' : '0');
@@ -558,7 +559,7 @@ export class CdpSession {
       if (root) {
         var attrs = [
           'data-ag-disabled', 'data-ag-preset', 'data-ag-theme', 'data-ag-window-hidden',
-          'data-ag-style', 'data-ag-latin', 'data-ag-cjk', 'data-ag-home-mode',
+          'data-ag-style', 'data-ag-latin', 'data-ag-cjk', 'data-ag-loader', 'data-ag-home-mode',
           'data-ag-sidebar-quota', 'data-ag-clawd', 'data-ag-patch'
         ];
         for (var k = 0; k < attrs.length; k++) root.removeAttribute(attrs[k]);

@@ -120,6 +120,12 @@ function createWaitLoader(registry) {
     box.style.willChange = 'transform';
     markPluginEl(box);
 
+    // Official Anthropic Claude 12-Ray Starburst Spinner (default `spark` mode)
+    const sparkWrap = document.createElement('div');
+    sparkWrap.className = 'ag-wait-spark-wrap';
+    sparkWrap.innerHTML = claudeSparkSvg('ag-wait-spark');
+    box.appendChild(sparkWrap);
+
     const laneEls = [];
     const laneDots = [];
     for (let i = 0; i < LANES.length; i++) {
@@ -166,9 +172,9 @@ function createWaitLoader(registry) {
   }
 
   function positionBox(rec, rect) {
-    // GPU-composited translate3d strictly inside [rect.left + 1, rect.left + 19] (0 layout invalidation)
-    const x = Math.round(rect.left + 1);
-    const y = Math.round(rect.top + Math.max(0, (rect.height - 14) / 2));
+    // GPU-composited translate3d strictly inside [rect.left, rect.left + 18] while text starts at rect.left + 24
+    const x = Math.round(rect.left);
+    const y = Math.round(rect.top + Math.max(0, (rect.height - 18) / 2));
     if (x !== rec.lastX || y !== rec.lastY) {
       rec.lastX = x;
       rec.lastY = y;
@@ -517,27 +523,30 @@ function createWaitLoader(registry) {
       syncOverlayPositions();
     }
 
+    const isDotsMode = document.documentElement && document.documentElement.getAttribute('data-ag-loader') === 'dots';
     const reducedMotion = Boolean(reducedMotionQuery && reducedMotionQuery.matches);
-    overlays.forEach(function (rec) {
-      if (rec.lastShown === false) return;
-      if (reducedMotion) {
-        if (rec.modeIdx !== 0) {
-          clearMorphState(rec);
-          rec.modeIdx = 0;
-          setActiveLaneClasses(rec, 0, -1);
+    if (isDotsMode) {
+      overlays.forEach(function (rec) {
+        if (rec.lastShown === false) return;
+        if (reducedMotion) {
+          if (rec.modeIdx !== 0) {
+            clearMorphState(rec);
+            rec.modeIdx = 0;
+            setActiveLaneClasses(rec, 0, -1);
+          }
+          rec.nextSwitchAt = now + MODE_SWITCH_MS;
+          return;
         }
-        rec.nextSwitchAt = now + MODE_SWITCH_MS;
-        return;
-      }
 
-      if (now >= rec.nextSwitchAt) {
-        const fromIdx = rec.modeIdx;
-        const toIdx = (fromIdx + 1) % LANES.length;
-        rec.modeIdx = toIdx;
-        rec.nextSwitchAt = now + MODE_SWITCH_MS;
-        morphLane(rec, fromIdx, toIdx);
-      }
-    });
+        if (now >= rec.nextSwitchAt) {
+          const fromIdx = rec.modeIdx;
+          const toIdx = (fromIdx + 1) % LANES.length;
+          rec.modeIdx = toIdx;
+          rec.nextSwitchAt = now + MODE_SWITCH_MS;
+          morphLane(rec, fromIdx, toIdx);
+        }
+      });
+    }
 
     if (overlays.size > 0 && isSkinActive() && !document.hidden) {
       rafId = window.requestAnimationFrame(renderFrame);

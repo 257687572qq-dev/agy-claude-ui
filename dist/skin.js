@@ -919,6 +919,12 @@ function createWaitLoader(registry) {
     box.style.willChange = 'transform';
     markPluginEl(box);
 
+    // Official Anthropic Claude 12-Ray Starburst Spinner (default `spark` mode)
+    const sparkWrap = document.createElement('div');
+    sparkWrap.className = 'ag-wait-spark-wrap';
+    sparkWrap.innerHTML = claudeSparkSvg('ag-wait-spark');
+    box.appendChild(sparkWrap);
+
     const laneEls = [];
     const laneDots = [];
     for (let i = 0; i < LANES.length; i++) {
@@ -965,9 +971,9 @@ function createWaitLoader(registry) {
   }
 
   function positionBox(rec, rect) {
-    // GPU-composited translate3d strictly inside [rect.left + 1, rect.left + 19] (0 layout invalidation)
-    const x = Math.round(rect.left + 1);
-    const y = Math.round(rect.top + Math.max(0, (rect.height - 14) / 2));
+    // GPU-composited translate3d strictly inside [rect.left, rect.left + 18] while text starts at rect.left + 24
+    const x = Math.round(rect.left);
+    const y = Math.round(rect.top + Math.max(0, (rect.height - 18) / 2));
     if (x !== rec.lastX || y !== rec.lastY) {
       rec.lastX = x;
       rec.lastY = y;
@@ -1316,27 +1322,30 @@ function createWaitLoader(registry) {
       syncOverlayPositions();
     }
 
+    const isDotsMode = document.documentElement && document.documentElement.getAttribute('data-ag-loader') === 'dots';
     const reducedMotion = Boolean(reducedMotionQuery && reducedMotionQuery.matches);
-    overlays.forEach(function (rec) {
-      if (rec.lastShown === false) return;
-      if (reducedMotion) {
-        if (rec.modeIdx !== 0) {
-          clearMorphState(rec);
-          rec.modeIdx = 0;
-          setActiveLaneClasses(rec, 0, -1);
+    if (isDotsMode) {
+      overlays.forEach(function (rec) {
+        if (rec.lastShown === false) return;
+        if (reducedMotion) {
+          if (rec.modeIdx !== 0) {
+            clearMorphState(rec);
+            rec.modeIdx = 0;
+            setActiveLaneClasses(rec, 0, -1);
+          }
+          rec.nextSwitchAt = now + MODE_SWITCH_MS;
+          return;
         }
-        rec.nextSwitchAt = now + MODE_SWITCH_MS;
-        return;
-      }
 
-      if (now >= rec.nextSwitchAt) {
-        const fromIdx = rec.modeIdx;
-        const toIdx = (fromIdx + 1) % LANES.length;
-        rec.modeIdx = toIdx;
-        rec.nextSwitchAt = now + MODE_SWITCH_MS;
-        morphLane(rec, fromIdx, toIdx);
-      }
-    });
+        if (now >= rec.nextSwitchAt) {
+          const fromIdx = rec.modeIdx;
+          const toIdx = (fromIdx + 1) % LANES.length;
+          rec.modeIdx = toIdx;
+          rec.nextSwitchAt = now + MODE_SWITCH_MS;
+          morphLane(rec, fromIdx, toIdx);
+        }
+      });
+    }
 
     if (overlays.size > 0 && isSkinActive() && !document.hidden) {
       rafId = window.requestAnimationFrame(renderFrame);
@@ -3052,6 +3061,7 @@ function createSettingsPanel(registry) {
       if (next.style) root.setAttribute('data-ag-style', next.style);
       if (next.latinFont) root.setAttribute('data-ag-latin', next.latinFont);
       if (next.cjkFont) root.setAttribute('data-ag-cjk', next.cjkFont);
+      if (next.loaderStyle) root.setAttribute('data-ag-loader', next.loaderStyle);
       if (next.homeMode) root.setAttribute('data-ag-home-mode', next.homeMode);
       root.setAttribute('data-ag-sidebar-quota', next.sidebarQuota === false ? '0' : '1');
       root.setAttribute('data-ag-clawd', next.clawdMascot === true ? '1' : '0');
@@ -3199,6 +3209,18 @@ function createSettingsPanel(registry) {
 
     card.appendChild(
       buildRow(
+        isZh ? '思考加载图标' : 'Thinking Loader',
+        isZh ? '官方 Claude 旋转呼吸星芒（默认）或 四车道律动圆点，右侧同步显示流光状态文字' : 'Official rotating Claude Starburst or 4-lane kinetic dots beside shimmer status text',
+        buildSegmented(
+          'loaderStyle',
+          isZh ? [['spark', 'Claude 星芒'], ['dots', '律动圆点']] : [['spark', 'Claude Spark'], ['dots', 'Kinetic Dots']],
+          cfg.loaderStyle || 'spark',
+        ),
+      ),
+    );
+
+    card.appendChild(
+      buildRow(
         isZh ? '界面语言' : 'UI Language',
         isZh ? '仅汉化界面菜单与按钮，绝不改动对话正文与代码（需守护进程联动切换词典）' : 'Translate UI controls only; chat and code are untouched',
         buildSegmented('locale', [['zh-CN', '简体中文'], ['en', 'English']], cfg.locale || 'zh-CN'),
@@ -3315,7 +3337,7 @@ function createSettingsPanel(registry) {
   }
 
   window.__agClaudeSkin = {
-    version: '1.1.0',
+    version: '1.2.0',
     generation: generation,
     sync: syncAll,
     setData: setData,

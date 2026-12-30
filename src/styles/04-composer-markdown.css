@@ -69,7 +69,15 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(
   color: var(--cds-text-primary) !important;
 }
 
-/* Voice start button: quiet ghost control matching Claude Desktop composer toolbar */
+/* Voice live wrapper & start button: quiet ghost control matching Claude Desktop composer toolbar (never a pitch-black circle when idle) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="voice-live-pill"]:not([data-active="true"]):not(:has([aria-pressed="true"])) {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: var(--cds-text-secondary) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="voice-start-button"] {
   background-color: transparent !important;
   color: var(--cds-text-secondary) !important;
@@ -111,16 +119,23 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.agy-send-button
   opacity: 0.65 !important;
 }
 
-/* Stop / Cancel Generating Button in Claude Terracotta Soft Tint */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="input-cancel-button"] {
-  background-color: var(--cds-accent-soft) !important;
-  border: 1px solid rgba(198, 97, 63, 0.28) !important;
-  border-radius: 10px !important;
-  color: var(--cds-accent) !important;
+/* Official Claude Desktop Stop / Cancel Generating Button: deep warm charcoal rounded-9px with crisp light square (zero bg-red-500 clash) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="input-cancel-button"], .agy-stop-button) {
+  background-color: var(--cds-text-primary) !important;
+  border: none !important;
+  border-radius: 9px !important;
+  color: var(--cds-bg-surface) !important;
+  box-shadow: none !important;
+  transition: opacity 120ms ease, transform 100ms ease !important;
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="input-cancel-button"] div {
-  background-color: var(--cds-accent) !important;
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="input-cancel-button"], .agy-stop-button):hover {
+  opacity: 0.86 !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="input-cancel-button"], .agy-stop-button) :is(span, div) {
+  background-color: var(--cds-bg-surface) !important;
   border-radius: 2px !important;
+  width: 9px !important;
+  height: 9px !important;
 }
 
 /* 2. Official @ant/desktop User Message Bubble (18px radius, #F0EEE6, borderless) */
@@ -138,15 +153,37 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="user-i
   --color-card-border: transparent !important;
 }
 
+/* Frame uploaded image attachments on warm stone matte so light #FAF9F5 screenshots never look blank/invisible */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="user-message-media-scroll"] button {
+  background-color: var(--cds-bg-well) !important;
+  border: 1px solid var(--cds-border-default) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 1px 3px rgba(20, 20, 19, 0.04) !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="user-message-media-scroll"] img {
+  object-fit: contain !important;
+}
+
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.agy-user-bubble, [data-testid="user-message-bubble"], [data-testid="user-input-step"] .bg-card) {
   background-color: var(--cds-bg-user-bubble) !important;
   color: var(--cds-text-primary) !important;
   border: 0 !important;
   border-radius: 18px !important;
-  padding: 11px 16px !important;
+  padding: 10px 16px !important;
   font-size: 14.5px !important;
   line-height: 1.56 !important;
   box-shadow: none !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="user-message-actions"] button, [data-testid="revert-button"]) {
+  border-radius: 6px !important;
+  color: var(--cds-text-muted) !important;
+  transition: background-color 120ms ease, color 120ms ease !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="user-message-actions"] button, [data-testid="revert-button"]):hover {
+  background-color: var(--cds-bg-hover) !important;
+  color: var(--cds-text-primary) !important;
 }
 
 /* 3. Official Claude Thinking Collapsible & Tool Step Rows */
@@ -166,12 +203,57 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="thinki
   color: var(--cds-text-secondary) !important;
 }
 
-/* Changed files & Artifact cards */
+/* Changed files, Live Step Plan & Artifact cards (single crisp 1px Claude hairline border) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="changed-files-card"] {
   background-color: var(--cds-bg-surface) !important;
   border: 1px solid var(--cds-border-default) !important;
   border-radius: 12px !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03) !important;
+  overflow: hidden !important;
+  box-shadow: 0 1px 2px rgba(20, 20, 19, 0.025) !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="changed-files-card-header"] {
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="changed-files-card-header"]:not(:only-child) {
+  border-bottom: 1px solid var(--cds-border-subtle) !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="changed-files-card-review"] {
+  background-color: var(--cds-bg-code) !important;
+  border: 1px solid var(--cds-border-subtle) !important;
+  border-radius: 7px !important;
+  color: var(--cds-text-secondary) !important;
+  transition: background-color 120ms ease, color 120ms ease !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="changed-files-card-review"]:hover {
+  background-color: var(--cds-bg-selected) !important;
+  color: var(--cds-text-primary) !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan"] {
+  background-color: var(--cds-bg-surface) !important;
+  border: 1px solid var(--cds-border-default) !important;
+  border-radius: 12px !important;
+  padding: 10px 14px !important;
+  box-shadow: 0 1px 2px rgba(20, 20, 19, 0.025) !important;
+  font-family: var(--ag-font-ui) !important;
+  font-size: 13.5px !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-chip"] {
+  border-radius: 7px !important;
+  padding: 2px 7px !important;
+  color: var(--cds-text-muted) !important;
+  transition: background-color 120ms ease, color 120ms ease !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-chip"]:hover {
+  background-color: var(--cds-bg-hover) !important;
+  color: var(--cds-text-primary) !important;
 }
 
 /* 4. Official Claude Code Blocks (12px radius, hairline border) & Markdown Elements */
@@ -191,13 +273,14 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.md-code-surface
   box-shadow: none !important;
 }
 
+/* Official Claude borderless warm stone inline code chips */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], .agy-markdown, .agy-message-content, .prose, [data-testid="planner-response-text"]) :not(pre) > code {
   background-color: var(--cds-inline-code-bg) !important;
-  border: 0.5px solid var(--cds-inline-code-border) !important;
+  border: 0 !important;
   color: var(--code-foreground) !important;
   border-radius: 5px !important;
-  font-size: 0.86em !important;
-  padding: 1.5px 5.5px !important;
+  font-size: 0.85em !important;
+  padding: 2px 5.5px !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], .agy-markdown, .prose, [data-testid="planner-response-text"]) blockquote {

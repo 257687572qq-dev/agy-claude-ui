@@ -65,6 +65,9 @@ test('config defaults enforce purest Claude UI minimalism and contain zero hardc
     assert.equal(validateConfigKeyValue('cjkFont', 'serif'), true);
     assert.equal(validateConfigKeyValue('cjkFont', 'sans'), true);
     assert.equal(validateConfigKeyValue('cjkFont', 'wenkai'), true);
+    assert.equal(validateConfigKeyValue('loaderStyle', 'spark'), true);
+    assert.equal(validateConfigKeyValue('loaderStyle', 'dots'), true);
+    assert.equal(validateConfigKeyValue('loaderStyle', 'bogus'), false);
     assert.equal(validateConfigKeyValue('homeMode', 'bogus'), false);
     assert.equal(normalizeConfig({ style: 'invalid' }).style, 'clay');
   } finally {
