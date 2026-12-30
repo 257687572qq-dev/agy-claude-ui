@@ -98,7 +98,7 @@ let _lastFrame0SyncKey = '';
 let _frame0SyncInFlight = false;
 
 // Sync Antigravity's native Electron Frame-0 window surface & theme preset (`app_storage.json`)
-// so restarting Antigravity paints #FAF9F5 / #21201E at t=0.00ms with zero Catppuccin/default flash.
+// so restarting Antigravity paints #FAF9F5 / #262624 at t=0.00ms with zero Catppuccin/default flash.
 function syncNativeFrame0Theme() {
   if (!isSkinActive()) return;
   const ns = window.nativeStorage;
@@ -112,8 +112,8 @@ function syncNativeFrame0Theme() {
 
   const isDark = theme === 'dark';
   const isClassic = style === 'classic';
-  const bgHex = isDark ? (isClassic ? '#262624' : '#21201E') : (isClassic ? '#F9F9F7' : '#FAF9F5');
-  const fgHex = isDark ? '#ECEBE4' : '#3D3929';
+  const bgHex = isDark ? (isClassic ? '#151515' : '#262624') : (isClassic ? '#FCFCFB' : '#FAF9F5');
+  const fgHex = isDark ? '#FAF9F5' : '#141413';
   const presetLabel = isClassic ? 'Claude Classic' : 'Claude Clay';
 
   try {
@@ -3360,7 +3360,7 @@ function createSettingsPanel(registry) {
   }
 
   window.__agClaudeSkin = {
-    version: '1.3.0',
+    version: '1.4.0',
     generation: generation,
     sync: syncAll,
     setData: setData,

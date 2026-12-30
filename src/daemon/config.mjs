@@ -11,7 +11,7 @@ export const STATE_DIR_NAME = '.agy-claude-ui';
 // - Default greetingName '' (auto-detects from native Antigravity greeting or falls back cleanly)
 export const DEFAULT_CONFIG = Object.freeze({
   enabled: true,
-  style: 'clay',          // 'clay' (Official Claude Warm Parchment #FAF9F5 / #21201E) | 'classic' (#FCFCFB / #151515)
+  style: 'clay',          // 'clay' (claude.ai Warm Parchment #FAF9F5 / #262624) | 'classic' (#FCFCFB / #151515)
   colorMode: 'auto',      // 'auto' | 'light' | 'dark'
   latinFont: 'claude',    // 'claude' (Anthropic Sans UI + Editorial Serif replies) | 'system'
   cjkFont: 'serif',       // 'serif' (1:1 官方编辑衬线 Source Serif 4 + 思源宋体) | 'sans' (现代无衬线) | 'wenkai' (霞鹜文楷)

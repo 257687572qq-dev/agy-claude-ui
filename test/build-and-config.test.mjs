@@ -11,7 +11,7 @@ const ROOT = resolve(import.meta.dirname, '..');
 test('build() produces valid dist/skin.css, dist/skin.js, and manifest.json', () => {
   const manifest = build(ROOT);
   assert.equal(manifest.name, 'agy-claude-ui');
-  assert.equal(manifest.styleModules.length, 9);
+  assert.equal(manifest.styleModules.length, 10);
   assert.equal(manifest.runtimeModules.length, 8);
   assert.ok(manifest.cssBytes > 20_000);
   assert.ok(manifest.jsBytes > 40_000);

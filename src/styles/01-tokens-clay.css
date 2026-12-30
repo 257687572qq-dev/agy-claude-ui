@@ -40,31 +40,32 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) .home-greeting-title
   backdrop-filter: none !important;
 }
 
-/* 1. Light Mode — Official Claude Desktop Warm Parchment (#FAF9F5 / #F3F1E9 / #FFFFFF) */
+/* 1. Light Mode — claude.ai Production Tokens (bg-100 #FAF9F5 / bg-200 #F5F4ED / bg-300 #F0EEE6 / bg-000 #FFFFFF) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) {
   --cds-bg-canvas: #FAF9F5;
-  --cds-bg-sidebar: #F3F1E9;
-  --cds-bg-well: #ECE9DF;
+  --cds-bg-sidebar: #F5F4ED;
+  --cds-bg-well: #F0EEE6;
   --cds-bg-surface: #FFFFFF;
-  --cds-bg-code: #F4F2EA;
+  --cds-bg-code: #F5F4ED;
   --cds-bg-home-card: #FFFFFF;
   --cds-bg-user-bubble: #F0EEE6;
   --cds-user-bubble-border: transparent;
-  --cds-bg-selected: #E6E3D8;
-  --cds-bg-hover: rgba(20, 20, 19, 0.05);
-  --cds-meter-track: rgba(20, 20, 19, 0.08);
-  --cds-inline-code-bg: rgba(20, 20, 19, 0.055);
-  --cds-inline-code-border: rgba(20, 20, 19, 0.085);
+  --cds-bg-selected: #E8E6DC;
+  --cds-bg-hover: rgba(31, 30, 29, 0.05);
+  --cds-meter-track: rgba(31, 30, 29, 0.08);
+  --cds-inline-code-bg: rgba(61, 61, 58, 0.05);
+  --cds-inline-code-border: rgba(31, 30, 29, 0.15);
+  --cds-inline-code-fg: #8A2424;
 
-  --cds-border-subtle: rgba(20, 20, 19, 0.075);
-  --cds-border-default: rgba(20, 20, 19, 0.115);
-  --cds-border-strong: rgba(20, 20, 19, 0.22);
+  --cds-border-subtle: rgba(31, 30, 29, 0.10);
+  --cds-border-default: rgba(31, 30, 29, 0.15);
+  --cds-border-strong: rgba(31, 30, 29, 0.25);
 
   --cds-text-primary: #141413;
-  --cds-text-secondary: #52514E;
-  --cds-text-muted: #828079;
+  --cds-text-secondary: #3D3D3A;
+  --cds-text-muted: #73726C;
   --cds-text-on-accent: #FFFFFF;
-  --cds-shimmer-ink: #6B6961;
+  --cds-shimmer-ink: #73726C;
   --cds-shimmer-peak: #BDBAB0;
   --cds-scrollbar-thumb: rgba(20, 20, 19, 0.16);
   --cds-scrollbar-thumb-hover: rgba(20, 20, 19, 0.30);
@@ -86,11 +87,11 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) {
   --cds-warning: #9A6A0B;
   --cds-error: #C4352F;
 
-  /* Official @ant/cds 3-State Dual-Ring Composer & Diffused Popover Shadows */
-  --cds-shadow-composer: 0 4px 20px rgba(0, 0, 0, 0.035), 0 1px 2px rgba(20, 20, 19, 0.02);
-  --cds-shadow-composer-hover: 0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(20, 20, 19, 0.03);
-  --cds-shadow-composer-focus: 0 4px 24px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(20, 20, 19, 0.04);
-  --cds-shadow-popover: 0 10px 28px -4px rgba(20, 20, 19, 0.085), 0 2px 6px -1px rgba(20, 20, 19, 0.04);
+  /* claude.ai Production Composer & Popover Shadows (rest 3.5% / focus 7.5%) */
+  --cds-shadow-composer: 0 4px 20px rgba(0, 0, 0, 0.035);
+  --cds-shadow-composer-hover: 0 4px 20px rgba(0, 0, 0, 0.05);
+  --cds-shadow-composer-focus: 0 4px 20px rgba(0, 0, 0, 0.075);
+  --cds-shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.08);
   --cds-shadow-card: var(--cds-shadow-composer);
 
   --cds-heatmap-0: #EAE7DF;
@@ -144,36 +145,37 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) {
   color-scheme: light !important;
 }
 
-/* 2. Dark Mode — Official Claude Warm Charcoal (#21201E / #181816 / #2B2A27) */
+/* 2. Dark Mode — claude.ai Production Tokens (bg-100 #262624 / bg-200 #1F1E1D / bg-000 #30302E) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-preset="absolutely"])[data-ag-theme="dark"],
 html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-preset="absolutely"]).dark,
 html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-preset="absolutely"]):has(> body.dark),
 html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-preset="absolutely"]):has(> body.theme-dark),
 html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-preset="claude-warm"] {
-  --cds-bg-canvas: #21201E;
-  --cds-bg-sidebar: #181816;
-  --cds-bg-well: #161615;
-  --cds-bg-surface: #2B2A27;
-  --cds-bg-code: #161615;
-  --cds-bg-home-card: #282725;
-  --cds-bg-user-bubble: #2D2C29;
+  --cds-bg-canvas: #262624;
+  --cds-bg-sidebar: #1F1E1D;
+  --cds-bg-well: #1F1E1D;
+  --cds-bg-surface: #30302E;
+  --cds-bg-code: #1F1E1D;
+  --cds-bg-home-card: #30302E;
+  --cds-bg-user-bubble: #141413;
   --cds-user-bubble-border: transparent;
-  --cds-bg-selected: #2E2D2A;
-  --cds-bg-hover: rgba(255, 255, 255, 0.055);
-  --cds-meter-track: rgba(240, 238, 230, 0.09);
-  --cds-inline-code-bg: rgba(240, 238, 230, 0.075);
-  --cds-inline-code-border: rgba(240, 238, 230, 0.11);
+  --cds-bg-selected: #30302E;
+  --cds-bg-hover: rgba(222, 220, 209, 0.06);
+  --cds-meter-track: rgba(222, 220, 209, 0.10);
+  --cds-inline-code-bg: rgba(194, 192, 182, 0.06);
+  --cds-inline-code-border: rgba(222, 220, 209, 0.15);
+  --cds-inline-code-fg: #FE8181;
 
-  --cds-border-subtle: rgba(255, 255, 255, 0.075);
-  --cds-border-default: rgba(255, 255, 255, 0.115);
-  --cds-border-strong: rgba(255, 255, 255, 0.21);
+  --cds-border-subtle: rgba(222, 220, 209, 0.10);
+  --cds-border-default: rgba(222, 220, 209, 0.15);
+  --cds-border-strong: rgba(222, 220, 209, 0.25);
 
-  --cds-text-primary: #F0EEE6;
-  --cds-text-secondary: #C3C2B7;
-  --cds-text-muted: #898781;
+  --cds-text-primary: #FAF9F5;
+  --cds-text-secondary: #C2C0B6;
+  --cds-text-muted: #9C9A92;
   --cds-text-on-accent: #FFFFFF;
-  --cds-shimmer-ink: #929088;
-  --cds-shimmer-peak: #ECEAE2;
+  --cds-shimmer-ink: #9C9A92;
+  --cds-shimmer-peak: #FAF9F5;
   --cds-scrollbar-thumb: rgba(240, 238, 230, 0.16);
   --cds-scrollbar-thumb-hover: rgba(240, 238, 230, 0.30);
 

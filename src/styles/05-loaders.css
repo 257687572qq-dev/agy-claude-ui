@@ -242,7 +242,7 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) .animate-shimmer-tex
 
 /* Dark mode: Official 9-stop Gaussian bell brightening 0.56 muted -> 1.00 warm ivory */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]):is([data-ag-theme="dark"], .dark, :has(> body.dark), :has(> body.theme-dark), [data-ag-preset="claude-warm"]) .animate-shimmer-text {
-  color: #ECEAE2 !important;
+  color: #FAF9F5 !important;
 }
 html:not([data-ag-disabled]):not([data-ag-preset="native"]):is([data-ag-theme="dark"], .dark, :has(> body.dark), :has(> body.theme-dark), [data-ag-preset="claude-warm"]) .animate-shimmer-text > .shimmer-text-mask {
   -webkit-mask-image: linear-gradient(

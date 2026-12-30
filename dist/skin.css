@@ -134,9 +134,9 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="us
 /* Assistant Editorial Prose: Claude's Voice (explicit 400 body / 600 strong, zero tracking per CDS) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], [data-testid="agent-response"], .agy-markdown, .prose) :is(p, li, blockquote, td) {
   font-family: var(--ag-font-serif) !important;
-  font-size: 15.5px !important;
+  font-size: 16px !important;
   font-weight: 400 !important;
-  line-height: 1.72 !important;
+  line-height: 1.65 !important;
   letter-spacing: 0 !important;
   font-feature-settings: "dlig" 0;
 }
@@ -222,31 +222,32 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) .home-greeting-title
   backdrop-filter: none !important;
 }
 
-/* 1. Light Mode — Official Claude Desktop Warm Parchment (#FAF9F5 / #F3F1E9 / #FFFFFF) */
+/* 1. Light Mode — claude.ai Production Tokens (bg-100 #FAF9F5 / bg-200 #F5F4ED / bg-300 #F0EEE6 / bg-000 #FFFFFF) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) {
   --cds-bg-canvas: #FAF9F5;
-  --cds-bg-sidebar: #F3F1E9;
-  --cds-bg-well: #ECE9DF;
+  --cds-bg-sidebar: #F5F4ED;
+  --cds-bg-well: #F0EEE6;
   --cds-bg-surface: #FFFFFF;
-  --cds-bg-code: #F4F2EA;
+  --cds-bg-code: #F5F4ED;
   --cds-bg-home-card: #FFFFFF;
   --cds-bg-user-bubble: #F0EEE6;
   --cds-user-bubble-border: transparent;
-  --cds-bg-selected: #E6E3D8;
-  --cds-bg-hover: rgba(20, 20, 19, 0.05);
-  --cds-meter-track: rgba(20, 20, 19, 0.08);
-  --cds-inline-code-bg: rgba(20, 20, 19, 0.055);
-  --cds-inline-code-border: rgba(20, 20, 19, 0.085);
+  --cds-bg-selected: #E8E6DC;
+  --cds-bg-hover: rgba(31, 30, 29, 0.05);
+  --cds-meter-track: rgba(31, 30, 29, 0.08);
+  --cds-inline-code-bg: rgba(61, 61, 58, 0.05);
+  --cds-inline-code-border: rgba(31, 30, 29, 0.15);
+  --cds-inline-code-fg: #8A2424;
 
-  --cds-border-subtle: rgba(20, 20, 19, 0.075);
-  --cds-border-default: rgba(20, 20, 19, 0.115);
-  --cds-border-strong: rgba(20, 20, 19, 0.22);
+  --cds-border-subtle: rgba(31, 30, 29, 0.10);
+  --cds-border-default: rgba(31, 30, 29, 0.15);
+  --cds-border-strong: rgba(31, 30, 29, 0.25);
 
   --cds-text-primary: #141413;
-  --cds-text-secondary: #52514E;
-  --cds-text-muted: #828079;
+  --cds-text-secondary: #3D3D3A;
+  --cds-text-muted: #73726C;
   --cds-text-on-accent: #FFFFFF;
-  --cds-shimmer-ink: #6B6961;
+  --cds-shimmer-ink: #73726C;
   --cds-shimmer-peak: #BDBAB0;
   --cds-scrollbar-thumb: rgba(20, 20, 19, 0.16);
   --cds-scrollbar-thumb-hover: rgba(20, 20, 19, 0.30);
@@ -268,11 +269,11 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) {
   --cds-warning: #9A6A0B;
   --cds-error: #C4352F;
 
-  /* Official @ant/cds 3-State Dual-Ring Composer & Diffused Popover Shadows */
-  --cds-shadow-composer: 0 4px 20px rgba(0, 0, 0, 0.035), 0 1px 2px rgba(20, 20, 19, 0.02);
-  --cds-shadow-composer-hover: 0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(20, 20, 19, 0.03);
-  --cds-shadow-composer-focus: 0 4px 24px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(20, 20, 19, 0.04);
-  --cds-shadow-popover: 0 10px 28px -4px rgba(20, 20, 19, 0.085), 0 2px 6px -1px rgba(20, 20, 19, 0.04);
+  /* claude.ai Production Composer & Popover Shadows (rest 3.5% / focus 7.5%) */
+  --cds-shadow-composer: 0 4px 20px rgba(0, 0, 0, 0.035);
+  --cds-shadow-composer-hover: 0 4px 20px rgba(0, 0, 0, 0.05);
+  --cds-shadow-composer-focus: 0 4px 20px rgba(0, 0, 0, 0.075);
+  --cds-shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.08);
   --cds-shadow-card: var(--cds-shadow-composer);
 
   --cds-heatmap-0: #EAE7DF;
@@ -326,36 +327,37 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) {
   color-scheme: light !important;
 }
 
-/* 2. Dark Mode — Official Claude Warm Charcoal (#21201E / #181816 / #2B2A27) */
+/* 2. Dark Mode — claude.ai Production Tokens (bg-100 #262624 / bg-200 #1F1E1D / bg-000 #30302E) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-preset="absolutely"])[data-ag-theme="dark"],
 html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-preset="absolutely"]).dark,
 html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-preset="absolutely"]):has(> body.dark),
 html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-preset="absolutely"]):has(> body.theme-dark),
 html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-preset="claude-warm"] {
-  --cds-bg-canvas: #21201E;
-  --cds-bg-sidebar: #181816;
-  --cds-bg-well: #161615;
-  --cds-bg-surface: #2B2A27;
-  --cds-bg-code: #161615;
-  --cds-bg-home-card: #282725;
-  --cds-bg-user-bubble: #2D2C29;
+  --cds-bg-canvas: #262624;
+  --cds-bg-sidebar: #1F1E1D;
+  --cds-bg-well: #1F1E1D;
+  --cds-bg-surface: #30302E;
+  --cds-bg-code: #1F1E1D;
+  --cds-bg-home-card: #30302E;
+  --cds-bg-user-bubble: #141413;
   --cds-user-bubble-border: transparent;
-  --cds-bg-selected: #2E2D2A;
-  --cds-bg-hover: rgba(255, 255, 255, 0.055);
-  --cds-meter-track: rgba(240, 238, 230, 0.09);
-  --cds-inline-code-bg: rgba(240, 238, 230, 0.075);
-  --cds-inline-code-border: rgba(240, 238, 230, 0.11);
+  --cds-bg-selected: #30302E;
+  --cds-bg-hover: rgba(222, 220, 209, 0.06);
+  --cds-meter-track: rgba(222, 220, 209, 0.10);
+  --cds-inline-code-bg: rgba(194, 192, 182, 0.06);
+  --cds-inline-code-border: rgba(222, 220, 209, 0.15);
+  --cds-inline-code-fg: #FE8181;
 
-  --cds-border-subtle: rgba(255, 255, 255, 0.075);
-  --cds-border-default: rgba(255, 255, 255, 0.115);
-  --cds-border-strong: rgba(255, 255, 255, 0.21);
+  --cds-border-subtle: rgba(222, 220, 209, 0.10);
+  --cds-border-default: rgba(222, 220, 209, 0.15);
+  --cds-border-strong: rgba(222, 220, 209, 0.25);
 
-  --cds-text-primary: #F0EEE6;
-  --cds-text-secondary: #C3C2B7;
-  --cds-text-muted: #898781;
+  --cds-text-primary: #FAF9F5;
+  --cds-text-secondary: #C2C0B6;
+  --cds-text-muted: #9C9A92;
   --cds-text-on-accent: #FFFFFF;
-  --cds-shimmer-ink: #929088;
-  --cds-shimmer-peak: #ECEAE2;
+  --cds-shimmer-ink: #9C9A92;
+  --cds-shimmer-peak: #FAF9F5;
   --cds-scrollbar-thumb: rgba(240, 238, 230, 0.16);
   --cds-scrollbar-thumb-hover: rgba(240, 238, 230, 0.30);
 
@@ -884,14 +886,14 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) {
 
 /* --- 04-composer-markdown.css --- */
 /* ==========================================================================
- * 04-composer-markdown.css — 1:1 Official @ant/desktop 20px Composer Card,
- * 18px Borderless User Bubbles, Editorial Prose, Thinking Accordion & Code
+ * 04-composer-markdown.css — claude.ai Production 16px (rounded-2xl) Composer,
+ * 12px (rounded-xl) User Bubbles, Editorial Prose, Thinking Accordion & Code
  * ========================================================================== */
 
-/* 1. Official Claude 20px Dual-Ring Composer Terminal */
+/* 1. claude.ai Composer: bg-000 + rounded-2xl + 3.5% diffused shadow + hairline border */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) body[data-agy-theme] {
-  --nux-composer-radius: 20px !important;
-  --nux-composer-frame-radius: 20px !important;
+  --nux-composer-radius: 16px !important;
+  --nux-composer-frame-radius: 16px !important;
   --nux-focus-ring: var(--cds-accent) !important;
 }
 
@@ -899,27 +901,27 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.surface-compose
   background: transparent !important;
   background-color: transparent !important;
   padding: 0 !important;
-  border-radius: 20px !important;
+  border-radius: 16px !important;
   box-shadow: none !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.surface-composer-card, .agy-composer, [data-testid="composer"], [data-testid="chat-input-container"]) {
   background-color: var(--cds-bg-surface) !important;
   color: var(--cds-text-primary) !important;
-  border: 1px solid var(--cds-border-default) !important;
-  border-radius: 20px !important;
-  padding: 12px 14px 9px !important;
+  border: 1px solid var(--cds-border-subtle) !important;
+  border-radius: 16px !important;
+  padding: 12px 14px 10px !important;
   box-shadow: var(--cds-shadow-composer) !important;
-  transition: box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease !important;
+  transition: box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.surface-composer-card, .agy-composer, [data-testid="composer"]):hover {
-  border-color: var(--cds-border-strong) !important;
+  border-color: var(--cds-border-default) !important;
   box-shadow: var(--cds-shadow-composer-hover) !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.surface-composer-card, .agy-composer, [data-testid="composer"]):focus-within {
-  border-color: var(--cds-border-strong) !important;
+  border-color: var(--cds-border-default) !important;
   box-shadow: var(--cds-shadow-composer-focus) !important;
 }
 
@@ -995,7 +997,7 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.agy-send-button
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.agy-send-button, [data-testid="send-button"], [data-testid="input-send-button"]):hover:not(:disabled) {
-  background-color: #CC5A36 !important;
+  background-color: var(--cds-accent-hover) !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.agy-send-button, [data-testid="send-button"], [data-testid="input-send-button"]):active:not(:disabled) {
@@ -1030,11 +1032,11 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="in
   height: 9px !important;
 }
 
-/* 2. Official @ant/desktop User Message Bubble (18px radius, #F0EEE6, borderless) */
+/* 2. claude.ai User Message Bubble (bg-300 #F0EEE6, rounded-xl 12px, borderless, py-2.5) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) .agy-user-bubble-frame {
   background: transparent !important;
   padding: 0 !important;
-  border-radius: 18px !important;
+  border-radius: 12px !important;
   box-shadow: none !important;
 }
 
@@ -1060,10 +1062,10 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.agy-user-bubble
   background-color: var(--cds-bg-user-bubble) !important;
   color: var(--cds-text-primary) !important;
   border: 0 !important;
-  border-radius: 18px !important;
-  padding: 10px 16px !important;
-  font-size: 14.5px !important;
-  line-height: 1.56 !important;
+  border-radius: 12px !important;
+  padding: 10px 14px !important;
+  font-size: 15px !important;
+  line-height: 1.55 !important;
   box-shadow: none !important;
 }
 
@@ -1159,20 +1161,20 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) pre:has(.md-code-sur
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.md-code-surface, [data-markdown-root] pre:not(:has(.md-code-surface)), .agy-markdown pre:not(:has(.md-code-surface)), .prose pre:not(:has(.md-code-surface))) {
   background-color: var(--cds-bg-code) !important;
   border: 0.5px solid var(--cds-border-default) !important;
-  border-radius: 10px !important;
+  border-radius: 12px !important;
   font-size: 13px !important;
   line-height: 1.56 !important;
   box-shadow: none !important;
 }
 
-/* Official Claude borderless warm stone inline code chips */
+/* claude.ai inline code: text-danger-000 on 5% wash, 0.5px border-300, rounded 0.3rem, 0.9em */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], .agy-markdown, .agy-message-content, .prose, [data-testid="planner-response-text"]) :not(pre) > code {
   background-color: var(--cds-inline-code-bg) !important;
-  border: 0 !important;
-  color: var(--code-foreground) !important;
-  border-radius: 5px !important;
-  font-size: 0.85em !important;
-  padding: 2px 5.5px !important;
+  border: 0.5px solid var(--cds-inline-code-border) !important;
+  color: var(--cds-inline-code-fg, var(--code-foreground)) !important;
+  border-radius: 0.3rem !important;
+  font-size: 0.9em !important;
+  padding: 1px 4px !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], .agy-markdown, .prose, [data-testid="planner-response-text"]) blockquote {
@@ -1499,7 +1501,7 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) .animate-shimmer-tex
 
 /* Dark mode: Official 9-stop Gaussian bell brightening 0.56 muted -> 1.00 warm ivory */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]):is([data-ag-theme="dark"], .dark, :has(> body.dark), :has(> body.theme-dark), [data-ag-preset="claude-warm"]) .animate-shimmer-text {
-  color: #ECEAE2 !important;
+  color: #FAF9F5 !important;
 }
 html:not([data-ag-disabled]):not([data-ag-preset="native"]):is([data-ag-theme="dark"], .dark, :has(> body.dark), :has(> body.theme-dark), [data-ag-preset="claude-warm"]) .animate-shimmer-text > .shimmer-text-mask {
   -webkit-mask-image: linear-gradient(
@@ -2388,4 +2390,154 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) #ag-clawd-mascot can
 
 #ag-claude-settings-section .ag-cs-switch[aria-checked="true"] > span {
   transform: translateX(15px);
+}
+
+/* --- 09-claude-polish.css --- */
+/* ==========================================================================
+ * 09-claude-polish.css — claude.ai production detail layer
+ * Heading rhythm, sidebar active/hover separation, breadcrumb hierarchy,
+ * monochrome model glyph, auto-hiding hairline scrollbars.
+ * ========================================================================== */
+
+/* 1. Assistant heading scale & rhythm (claude.ai: clear 600-weight steps, 20px above / 8px below) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] :is(h1, h2, h3, h4) {
+  font-family: var(--ag-font-serif) !important;
+  font-weight: 600 !important;
+  color: var(--cds-text-primary) !important;
+  letter-spacing: -0.01em !important;
+  margin: 20px 0 8px !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] h1 { font-size: 22px !important; line-height: 1.35 !important; }
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] h2 { font-size: 19px !important; line-height: 1.4 !important; }
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] h3 { font-size: 17px !important; line-height: 1.45 !important; }
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] h4 { font-size: 16px !important; line-height: 1.5 !important; }
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] :is(h1, h2, h3, h4):first-child {
+  margin-top: 4px !important;
+  padding-top: 0 !important;
+}
+/* Host flex utilities pin heading margin-top at 12px via layered !important; add 8px padding to reach claude.ai's 20px lead-in */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] :is(h1, h2, h3, h4):not(:first-child) {
+  padding-top: 8px !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] :is(h1, h2, h3, h4) {
+  padding-bottom: 4px !important;
+}
+
+/* Lists & paragraphs breathe like claude.ai prose */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] :is(ul, ol) {
+  padding-left: 1.4em !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] li + li {
+  margin-top: 4px !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] li::marker {
+  color: var(--cds-text-muted);
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] hr {
+  border: 0 !important;
+  height: 0.5px !important;
+  background: var(--cds-border-default) !important;
+  margin: 20px 0 !important;
+}
+
+/* 2. Sidebar: clearly distinct active (bg-400 + 500 weight) vs. whisper-light hover */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conversation-row-sidebar"]:hover:not([data-selected="true"]) {
+  background-color: rgba(31, 30, 29, 0.035) !important;
+  --row-bg: transparent !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conversation-row-sidebar"][data-selected="true"] {
+  background-color: var(--cds-bg-selected) !important;
+  color: var(--cds-text-primary) !important;
+  font-weight: 500 !important;
+  --row-bg: var(--cds-bg-selected) !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conversation-row-sidebar"][data-selected="true"] a {
+  color: var(--cds-text-primary) !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conversation-row-sidebar"] [data-screenshot-volatile="true"] {
+  color: var(--cds-text-muted) !important;
+  opacity: 0.8 !important;
+  font-size: 11.5px !important;
+}
+
+/* 3. Breadcrumb hierarchy: project muted, chat title primary 500 (claude.ai header title) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="breadcrumb-segment"] {
+  font-size: 13.5px !important;
+  color: var(--cds-text-muted) !important;
+  border-radius: 7px !important;
+  transition: color 120ms ease, background-color 120ms ease !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) li:last-child > [data-testid="breadcrumb-segment"] {
+  color: var(--cds-text-primary) !important;
+  font-weight: 500 !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="breadcrumb-segment"]:hover {
+  color: var(--cds-text-primary) !important;
+  background-color: var(--cds-bg-hover) !important;
+}
+
+/* 4. Monochrome model glyph (claude.ai model picker shows a calm label, no multi-color logo) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="model-selector-icon"] {
+  filter: grayscale(1) contrast(0.9);
+  opacity: 0.62;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="model-selector-trigger"]:hover [data-testid="model-selector-icon"] {
+  opacity: 0.85;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="model-selector-trigger-label"] {
+  font-size: 13px !important;
+  color: var(--cds-text-secondary) !important;
+}
+
+/* 5. Auto-hiding 4px hairline overlay scrollbars */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="overlay-scrollbar-thumb"] {
+  width: 4px !important;
+  margin-right: 1px !important;
+  opacity: 0;
+  transition: opacity 220ms ease, background-color 140ms ease !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(*:hover > [data-testid="overlay-scrollbar"], [data-testid="overlay-scrollbar"]:hover, [data-testid="overlay-scrollbar"][data-expanded="true"]) [data-testid="overlay-scrollbar-thumb"] {
+  opacity: 1;
+}
+
+/* 6. claude.ai links: inherit ink + soft underline (terracotta reserved for brand & primary CTA) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="agent-response"], [data-markdown-root], .agy-markdown, .prose) a {
+  color: var(--cds-text-primary) !important;
+  text-decoration: underline !important;
+  text-decoration-thickness: 1px !important;
+  text-underline-offset: 3px !important;
+  text-decoration-color: color-mix(in srgb, currentColor 32%, transparent) !important;
+  transition: text-decoration-color 120ms ease !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="agent-response"], [data-markdown-root], .agy-markdown, .prose) a:hover {
+  text-decoration-color: currentColor !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] a :is(svg, img) {
+  color: var(--cds-text-muted) !important;
+  opacity: 0.85;
+}
+
+/* 7. Tool / plan / diff cards sit on quiet bg-200 so the composer remains the only elevated white card */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="step-plan"], [data-testid="changed-files-card"]) {
+  background-color: var(--cds-bg-code) !important;
+  border: 0.5px solid var(--cds-border-default) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan"] {
+  margin-bottom: 10px !important;
+}
+
+/* 8. Right split-pane tabs: whisper-light active pill */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .agy-aux-tab:is([data-active="true"], [aria-selected="true"], .bg-secondary, [class*="bg-primary"], [class*="bg-accent"]) {
+  background-color: var(--cds-alpha-1) !important;
+  color: var(--cds-text-primary) !important;
+  box-shadow: none !important;
+}
+
+/* 9. Popovers & hover cards: hairline border, 12px radius, soft warm elevation */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-popover-popup], [role="tooltip"]:not([data-ag-plugin-ui])) {
+  border: 0.5px solid var(--cds-border-default) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 16px rgba(20, 20, 19, 0.08), 0 1px 3px rgba(20, 20, 19, 0.04) !important;
 }

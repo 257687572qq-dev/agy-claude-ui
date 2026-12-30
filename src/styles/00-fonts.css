@@ -131,9 +131,9 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="us
 /* Assistant Editorial Prose: Claude's Voice (explicit 400 body / 600 strong, zero tracking per CDS) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], [data-testid="agent-response"], .agy-markdown, .prose) :is(p, li, blockquote, td) {
   font-family: var(--ag-font-serif) !important;
-  font-size: 15.5px !important;
+  font-size: 16px !important;
   font-weight: 400 !important;
-  line-height: 1.72 !important;
+  line-height: 1.65 !important;
   letter-spacing: 0 !important;
   font-feature-settings: "dlig" 0;
 }

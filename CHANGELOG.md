@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 - 2026-12-30
+
+### claude.ai Production Token Alignment
+- **Palette**: Light `#FAF9F5` canvas / `#F5F4ED` sidebar / `#F0EEE6` bubble / `#E8E6DC` active row; text `#141413 / #3D3D3A / #73726C`; borders `rgba(31,30,29,.10/.15/.25)`. Dark `#262624 / #1F1E1D / #30302E` with `#FAF9F5 / #C2C0B6 / #9C9A92` text (Frame-0 native surface and `/theme` presets synced).
+- **Components**: 12px (`rounded-xl`) user bubble, 16px (`rounded-2xl`) composer with 3.5% / 7.5% diffused shadows and hairline border, Send hover lightens to `#D97757`, 12px code blocks, claude.ai inline code (`#8A2424` on 5% wash, 0.5px border, 0.9em).
+- **Typography**: 16px / 1.65 serif prose, 22/19/17px 600-weight heading scale with 20px/8px rhythm, muted list markers.
+- **Chrome polish** (`09-claude-polish.css`): distinct active vs. hover sidebar rows, muted project / primary chat-title breadcrumb, monochrome model glyph, auto-hiding 4px overlay scrollbars, ink-colored underlined links (terracotta reserved for brand/CTA), quiet bg-200 plan & diff cards, whisper-light split-pane tabs, hairline 12px popovers.
+
 ## 1.3.0 - 2026-12-30
 
 ### Millimeter-Accurate Official Claude Desktop (`@ant/desktop 5.11492.5`) Alignment
