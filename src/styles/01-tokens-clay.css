@@ -1,0 +1,216 @@
+/* ==========================================================================
+ * 01-tokens-clay.css — 1:1 Official Claude Desktop (@ant/cds) Warm Parchment
+ * & Warm Charcoal Palette + Full Third-Party Visual Conflict Suppression
+ * ========================================================================== */
+
+/* 0. Suppress any leftover 3rd-party telemetry/wallpaper/aura overlays & native watermarks */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(
+  #ag-context-meter,
+  #ag-context-meter-radial-host,
+  #ag-cm-host-settings-nav,
+  #__agy_ctx_capsule_tooltip__,
+  [data-agy-context-capsule],
+  [id^="__agy_ctx_"],
+  [id^="ag-context-meter"],
+  [id^="ag-prism-"],
+  [class*="ag-cm-"],
+  .home-greeting-mark,
+  [data-testid="home-wallpaper"],
+  [data-wallpaper-layer],
+  button[aria-label="滚动到顶部"],
+  button[aria-label*="Scroll to top"]
+) {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Strip any wallpaper image inside Home / Chat stage so canvas is 100% pure matte parchment */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) body[data-agy-home-glow],
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-main-content-body] {
+  --home-glow: transparent !important;
+  background-image: none !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .home-greeting-title.home-greeting-frosted {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* 1. Light Mode — Official Claude Desktop Warm Parchment (#FAF9F5 / #F3F1E9 / #FFFFFF) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) {
+  --cds-bg-canvas: #FAF9F5;
+  --cds-bg-sidebar: #F3F1E9;
+  --cds-bg-well: #ECE9DF;
+  --cds-bg-surface: #FFFFFF;
+  --cds-bg-code: #F4F2EA;
+  --cds-bg-home-card: #FFFFFF;
+  --cds-bg-user-bubble: #F0EEE6;
+  --cds-user-bubble-border: transparent;
+  --cds-bg-selected: #E6E3D8;
+  --cds-bg-hover: rgba(20, 20, 19, 0.05);
+  --cds-meter-track: rgba(20, 20, 19, 0.08);
+  --cds-inline-code-bg: rgba(20, 20, 19, 0.055);
+  --cds-inline-code-border: rgba(20, 20, 19, 0.085);
+
+  --cds-border-subtle: rgba(20, 20, 19, 0.075);
+  --cds-border-default: rgba(20, 20, 19, 0.115);
+  --cds-border-strong: rgba(20, 20, 19, 0.22);
+
+  --cds-text-primary: #141413;
+  --cds-text-secondary: #52514E;
+  --cds-text-muted: #828079;
+  --cds-text-on-accent: #FFFFFF;
+
+  --cds-accent: #C6613F;
+  --cds-accent-hover: #D97757;
+  --cds-accent-soft: rgba(198, 97, 63, 0.12);
+  --cds-clay: #D97757;
+
+  --cds-link: #B4532A;
+  --cds-blue: #2A78D6;
+  --cds-fill-accent: #C6613F;
+  --cds-fill-warning: #D98A1C;
+  --cds-fill-danger: #DC3C3D;
+  --cds-alpha-1: rgba(20, 20, 19, 0.05);
+  --cds-alpha-2: rgba(20, 20, 19, 0.10);
+  --cds-chart-reference-tint: rgba(137, 135, 129, 0.15);
+  --cds-success: #2F7D45;
+  --cds-warning: #9A6A0B;
+  --cds-error: #C4352F;
+
+  /* Official @ant/cds Dual-Ring & Popover Shadows */
+  --cds-shadow-composer: 0 4px 20px rgba(20, 20, 19, 0.04), 0 1px 2px rgba(20, 20, 19, 0.025);
+  --cds-shadow-composer-hover: 0 6px 24px rgba(20, 20, 19, 0.065), 0 1px 3px rgba(20, 20, 19, 0.035);
+  --cds-shadow-composer-focus: 0 6px 26px rgba(20, 20, 19, 0.08), 0 1px 3px rgba(20, 20, 19, 0.04);
+  --cds-shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.07);
+  --cds-shadow-card: var(--cds-shadow-composer);
+
+  --cds-heatmap-0: #EAE7DF;
+  --cds-heatmap-1: #F2D5C9;
+  --cds-heatmap-2: #E6AE96;
+  --cds-heatmap-3: #D97F5D;
+  --cds-heatmap-4: #C6613F;
+
+  /* Host inline token overrides */
+  --background: var(--cds-bg-canvas) !important;
+  --body-background: var(--cds-bg-canvas) !important;
+  --content: var(--cds-bg-canvas) !important;
+  --sidebar: var(--cds-bg-sidebar) !important;
+  --shell: var(--cds-bg-sidebar) !important;
+  --shell-canvas: var(--cds-bg-sidebar) !important;
+  --card: var(--cds-bg-surface) !important;
+  --popover: var(--cds-bg-surface) !important;
+  --popover-foreground: var(--cds-text-primary) !important;
+  --glass: var(--cds-bg-surface) !important;
+  --onyx-frame: var(--cds-bg-canvas) !important;
+  --onyx-well: var(--cds-bg-well) !important;
+  --onyx-raised: var(--cds-bg-surface) !important;
+  --onyx-selected: var(--cds-bg-selected) !important;
+  --onyx-key: #FFFFFF !important;
+  --foreground: var(--cds-text-primary) !important;
+  --secondary-foreground: var(--cds-text-secondary) !important;
+  --muted-foreground: var(--cds-text-muted) !important;
+  --placeholder: #96948C !important;
+  --primary: var(--cds-accent) !important;
+  --primary-foreground: #FFFFFF !important;
+  --secondary: rgba(20, 20, 19, 0.055) !important;
+  --muted: rgba(20, 20, 19, 0.038) !important;
+  --sidebar-secondary: var(--cds-bg-selected) !important;
+  --sidebar-muted: rgba(20, 20, 19, 0.045) !important;
+  --border: var(--cds-border-subtle) !important;
+  --card-border: var(--cds-border-default) !important;
+  --glass-border: var(--cds-border-default) !important;
+  --glass-highlight: transparent !important;
+  --link: var(--cds-link) !important;
+  --success: var(--cds-success) !important;
+  --warning: var(--cds-warning) !important;
+  --error: var(--cds-error) !important;
+  --home-glow: transparent !important;
+  --scrim: rgba(20, 20, 19, 0.28) !important;
+  --code-foreground: #9E3D26 !important;
+  --editor-code-block-background: var(--cds-bg-code) !important;
+  --editor-selection-background: rgba(198, 97, 63, 0.18) !important;
+  --focus-ring-color: rgba(198, 97, 63, 0.32) !important;
+  --focus-ring-offset-color: var(--cds-bg-canvas) !important;
+
+  color-scheme: light !important;
+}
+
+/* 2. Dark Mode — Official Claude Warm Charcoal (#21201E / #181816 / #2B2A27) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-preset="absolutely"])[data-ag-theme="dark"],
+html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-preset="absolutely"]).dark,
+html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-preset="absolutely"]):has(> body.dark),
+html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-preset="absolutely"]):has(> body.theme-dark),
+html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-preset="claude-warm"] {
+  --cds-bg-canvas: #21201E;
+  --cds-bg-sidebar: #181816;
+  --cds-bg-well: #161615;
+  --cds-bg-surface: #2B2A27;
+  --cds-bg-code: #161615;
+  --cds-bg-home-card: #282725;
+  --cds-bg-user-bubble: #2D2C29;
+  --cds-user-bubble-border: transparent;
+  --cds-bg-selected: #2E2D2A;
+  --cds-bg-hover: rgba(255, 255, 255, 0.055);
+  --cds-meter-track: rgba(240, 238, 230, 0.09);
+  --cds-inline-code-bg: rgba(240, 238, 230, 0.075);
+  --cds-inline-code-border: rgba(240, 238, 230, 0.11);
+
+  --cds-border-subtle: rgba(255, 255, 255, 0.075);
+  --cds-border-default: rgba(255, 255, 255, 0.115);
+  --cds-border-strong: rgba(255, 255, 255, 0.21);
+
+  --cds-text-primary: #F0EEE6;
+  --cds-text-secondary: #C3C2B7;
+  --cds-text-muted: #898781;
+  --cds-text-on-accent: #FFFFFF;
+
+  --cds-accent: #C6613F;
+  --cds-accent-hover: #D97757;
+  --cds-accent-soft: rgba(217, 119, 87, 0.16);
+  --cds-clay: #D97757;
+
+  --cds-link: #E39C80;
+  --cds-fill-accent: #D97757;
+  --cds-fill-warning: #E3A858;
+  --cds-fill-danger: #EF5350;
+  --cds-alpha-1: rgba(255, 255, 255, 0.055);
+  --cds-alpha-2: rgba(255, 255, 255, 0.105);
+  --cds-success: #78C257;
+  --cds-warning: #E3A858;
+  --cds-error: #F07A70;
+
+  --cds-shadow-composer: 0 4px 20px rgba(0, 0, 0, 0.36);
+  --cds-shadow-composer-hover: 0 6px 24px rgba(0, 0, 0, 0.48);
+  --cds-shadow-composer-focus: 0 6px 26px rgba(0, 0, 0, 0.56);
+  --cds-shadow-popover: 0 10px 28px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.26);
+  --cds-shadow-card: var(--cds-shadow-composer);
+
+  --cds-heatmap-0: #2A2927;
+  --cds-heatmap-1: #4A3128;
+  --cds-heatmap-2: #764433;
+  --cds-heatmap-3: #A85B40;
+  --cds-heatmap-4: #D97757;
+
+  --onyx-key: #383734 !important;
+  --placeholder: #78766F !important;
+  --secondary: rgba(255, 255, 255, 0.065) !important;
+  --muted: rgba(255, 255, 255, 0.042) !important;
+  --sidebar-muted: rgba(255, 255, 255, 0.045) !important;
+  --scrim: rgba(0, 0, 0, 0.58) !important;
+  --code-foreground: #E8A589 !important;
+  --editor-selection-background: rgba(217, 119, 87, 0.28) !important;
+  --focus-ring-color: rgba(217, 119, 87, 0.38) !important;
+
+  color-scheme: dark !important;
+}
+
+/* Dark optical weight compensation */
+html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-theme="dark"] :is([data-markdown-root], [data-testid="planner-response-text"]) :is(p, li, blockquote, td),
+html:not([data-ag-disabled]):not([data-ag-preset="native"]):has(> body.dark) :is([data-markdown-root], [data-testid="planner-response-text"]) :is(p, li, blockquote, td) {
+  font-variation-settings: "wght" 370;
+}

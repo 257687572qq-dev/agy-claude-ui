@@ -1,0 +1,52 @@
+/* ==========================================================================
+ * 02-tokens-classic.css — Official @ant/cds .cds-root Crisp Neutral Variant
+ * (#FCFCFB / #F9F9F7 Light & #151515 / #0F0F0F Dark)
+ * ========================================================================== */
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-style="classic"] {
+  --cds-bg-canvas: #FCFCFB;
+  --cds-bg-sidebar: #F6F6F4;
+  --cds-bg-well: #F0EFEC;
+  --cds-bg-surface: #FFFFFF;
+  --cds-bg-code: #F6F6F4;
+  --cds-bg-home-card: #FFFFFF;
+  --cds-bg-user-bubble: #F0EFEC;
+  --cds-bg-selected: #EAE9E4;
+
+  --cds-text-primary: #0B0B0B;
+  --cds-text-secondary: #52514E;
+  --cds-text-muted: #898781;
+
+  --cds-accent: #C6613F;
+  --cds-accent-hover: #D97757;
+  --cds-link: #184F95;
+  --cds-fill-accent: #2A78D6;
+
+  --code-foreground: #52514E !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-style="classic"][data-ag-theme="dark"],
+html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-style="classic"].dark,
+html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-style="classic"]:has(> body.dark),
+html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-style="classic"]:has(> body.theme-dark),
+html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-style="classic"][data-ag-preset="claude-warm"] {
+  --cds-bg-canvas: #151515;
+  --cds-bg-sidebar: #0F0F0E;
+  --cds-bg-well: #1A1A19;
+  --cds-bg-surface: #20201F;
+  --cds-bg-code: #0D0D0C;
+  --cds-bg-home-card: #1C1C1B;
+  --cds-bg-user-bubble: #242422;
+  --cds-bg-selected: #2C2C2A;
+
+  --cds-text-primary: #F0EFEC;
+  --cds-text-secondary: #C3C2B7;
+  --cds-text-muted: #898781;
+
+  --cds-accent: #C6613F;
+  --cds-accent-hover: #D97757;
+  --cds-link: #6DA7EC;
+  --cds-fill-accent: #2A78D6;
+
+  --code-foreground: #E1E0D9 !important;
+}

@@ -1,0 +1,177 @@
+/* ==========================================================================
+ * 00-fonts.css — 1:1 Official Claude Desktop (@ant/cds v5) Typography System
+ * Principle ("Serif is Claude's voice"):
+ * - UI chrome (sidebar, buttons, tabs, composer, user bubble, status alerts):
+ *   Anthropic Sans / Segoe UI Variable / Inter + Noto Sans SC (Variable 100-900)
+ * - Claude's editorial voice (Brand, Home Greeting, Assistant Prose):
+ *   Anthropic Serif / Source Serif 4 + Noto Serif SC (Adobe/Google sister
+ *   editorial serifs with matched optical weight 400/600 & zero faux-bold)
+ * - Optional modes: Clean Sans (`sans`) & LXGW WenKai (`wenkai`)
+ * - ZERO bare `serif` fallback (always terminates in `sans-serif`), making
+ *   jagged Windows SimSun / NSimSun fallback 100% impossible.
+ * ========================================================================== */
+
+@font-face {
+  font-family: 'Anthropic Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Anthropic Sans'), local('AnthropicSans-Regular'), local('Anthropic Sans Regular');
+}
+@font-face {
+  font-family: 'Anthropic Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: local('Anthropic Sans Medium'), local('AnthropicSans-Medium'), local('Anthropic Sans');
+}
+@font-face {
+  font-family: 'Anthropic Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local('Anthropic Sans Semibold'), local('Anthropic Sans SemiBold'), local('AnthropicSans-SemiBold'), local('Anthropic Sans');
+}
+@font-face {
+  font-family: 'Anthropic Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Anthropic Serif'), local('AnthropicSerif-Regular'), local('Anthropic Serif Regular');
+}
+@font-face {
+  font-family: 'Anthropic Serif';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: local('Anthropic Serif Medium'), local('AnthropicSerif-Medium'), local('Anthropic Serif');
+}
+@font-face {
+  font-family: 'Anthropic Serif';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local('Anthropic Serif Semibold'), local('Anthropic Serif SemiBold'), local('AnthropicSerif-SemiBold'), local('Anthropic Serif');
+}
+@font-face {
+  font-family: 'Anthropic Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Anthropic Mono'), local('AnthropicMono-Regular'), local('Anthropic Mono Regular');
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) {
+  font-synthesis-weight: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+
+  /* Modern crisp UI sans: Noto Sans SC placed BEFORE Microsoft YaHei UI */
+  --ag-latin-ui: 'Anthropic Sans', 'Segoe UI Variable Text', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI';
+  --ag-cjk-ui: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei';
+
+  /* Claude Editorial Serif: Source Serif 4 + Noto Serif SC (zero clunky Georgia clash) */
+  --ag-latin-display: 'Anthropic Serif', 'Source Serif 4 Display', 'Source Serif 4', 'Tiempos Text';
+  --ag-latin-prose: 'Anthropic Serif', 'Source Serif 4', 'Tiempos Text';
+  --ag-cjk-prose: 'Noto Serif SC', 'Source Han Serif SC', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei UI';
+
+  /* Monospace with clean CJK fallback (prevents NSimSun inside code comments) */
+  --ag-latin-mono: 'Anthropic Mono', 'JetBrains Mono', 'Cascadia Mono', 'SF Mono', Consolas;
+  --ag-cjk-mono: 'Noto Sans SC', 'LXGW WenKai Mono', 'PingFang SC', 'Microsoft YaHei UI';
+}
+
+/* Optional Latin System Sans override */
+html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-latin="system"] {
+  --ag-latin-ui: 'Segoe UI Variable Text', -apple-system, BlinkMacSystemFont, 'Segoe UI';
+  --ag-latin-display: 'Segoe UI Variable Display', 'Segoe UI Variable Text', -apple-system, BlinkMacSystemFont, 'Segoe UI';
+  --ag-latin-prose: 'Segoe UI Variable Text', -apple-system, BlinkMacSystemFont, 'Segoe UI';
+  --ag-latin-mono: 'Cascadia Mono', 'JetBrains Mono', 'SF Mono', Consolas;
+}
+
+/* Mode 2: Clean Modern Sans for Assistant Replies (Claude Code / Sans Mode) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]):is([data-ag-cjk="sans"], [data-ag-cjk="system"]) {
+  --ag-latin-prose: var(--ag-latin-ui);
+  --ag-cjk-prose: var(--ag-cjk-ui);
+}
+
+/* Mode 3: Optional LXGW WenKai Calligraphic Reading Font (paired with Source Serif 4, NOT Georgia) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-cjk="wenkai"] {
+  font-synthesis-weight: auto;
+  --ag-cjk-prose: 'LXGW WenKai', 'LXGW WenKai Screen', '霞鹜文楷', 'Noto Sans SC', 'Microsoft YaHei UI';
+  --ag-cjk-mono: 'LXGW WenKai Mono', 'Noto Sans SC', 'Microsoft YaHei UI';
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) {
+  --ag-font-ui: var(--ag-latin-ui), var(--ag-cjk-ui), system-ui, sans-serif;
+  --ag-font-display: var(--ag-latin-display), var(--ag-cjk-prose), Georgia, sans-serif;
+  --ag-font-serif: var(--ag-latin-prose), var(--ag-cjk-prose), Georgia, sans-serif;
+  --ag-font-serif-display: var(--ag-font-display);
+  --ag-font-mono: var(--ag-latin-mono), var(--ag-cjk-mono), ui-monospace, monospace;
+  --font-sans: var(--ag-font-ui) !important;
+  --font-mono: var(--ag-font-mono) !important;
+  --editor-font-family: var(--ag-font-mono) !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]):is([data-ag-cjk="sans"], [data-ag-cjk="system"]) {
+  --ag-font-serif: var(--ag-font-ui);
+}
+
+/* Global UI Chrome: clean, restrained modern Sans (dlig off per official CDS) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(body, button, input, select, textarea, aside, nav, header, [role="menu"], [role="listbox"], [role="dialog"]) {
+  font-family: var(--ag-font-ui) !important;
+  font-feature-settings: "dlig" 0;
+}
+
+/* User prompt bubbles & Composer text stay clean UI Sans (authentic Claude Desktop) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="user-input-step"], [data-testid="user-input-step"] *, .surface-composer-card textarea, .surface-composer-card [contenteditable="true"], .surface-composer-card p, [data-lexical-editor="true"], [data-lexical-editor="true"] *, [data-lexical-placeholder="true"]) {
+  font-family: var(--ag-font-ui) !important;
+  font-weight: 400 !important;
+}
+
+/* Assistant Editorial Prose: Claude's Voice (explicit 400 body / 600 strong, zero tracking per CDS) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], [data-testid="agent-response"], .agy-markdown, .prose) :is(p, li, blockquote, td) {
+  font-family: var(--ag-font-serif) !important;
+  font-size: 15.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.72 !important;
+  letter-spacing: 0 !important;
+  font-feature-settings: "dlig" 0;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], [data-testid="agent-response"], .agy-markdown, .prose) :is(strong, b) {
+  font-weight: 600 !important;
+}
+
+/* Headings inside Assistant replies harmonize with prose font at clean 600 weight */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], [data-testid="agent-response"], .agy-markdown, .prose) :is(h1, h2, h3, h4) {
+  font-family: var(--ag-font-serif) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.012em;
+  color: var(--cds-text-primary) !important;
+}
+
+/* Status / Markdown Alert Callouts stay sleek compact UI Sans (like Claude status/tool cards) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], [data-testid="agent-response"], .agy-markdown, .prose) .markdown-alert :is(p, li) {
+  font-family: var(--ag-font-ui) !important;
+  font-size: 13.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.56 !important;
+  letter-spacing: 0 !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], [data-testid="agent-response"], .agy-markdown, .prose) .markdown-alert :is(strong, b) {
+  font-family: var(--ag-font-ui) !important;
+  font-weight: 600 !important;
+}
+
+/* Thinking collapsible content: quiet, compact UI font (matching Claude ThinkingAccordion) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="thinking-collapsible-trigger"], [data-testid="thinking-collapsible-content"], [data-testid="thinking-collapsible-content"] *) {
+  font-family: var(--ag-font-ui) !important;
+  font-size: 13px !important;
+  line-height: 1.52 !important;
+}
+
+/* Code, File Pills, Monaco Editor & Terminal */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(code, pre, pre *, kbd, samp, .md-code-surface, .md-code-surface *, .agy-file-pill, [data-testid="file-pill"], .monaco-editor, .xterm) {
+  font-family: var(--ag-font-mono) !important;
+  font-feature-settings: "dlig" 0;
+}

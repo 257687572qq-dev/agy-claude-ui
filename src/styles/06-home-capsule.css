@@ -1,0 +1,130 @@
+/* ==========================================================================
+ * 06-home-capsule.css — 1:1 Official Claude Desktop New-Chat Home Stage
+ * Organic Terracotta Claude Starburst + Clean Editorial Greeting,
+ * Serene Whitespace (Zero Clutter by Default), Quiet Starter Prompt Pills
+ * ========================================================================== */
+
+@keyframes ag-claude-home-reveal {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Hide ALL stock children inside [data-testid="home-greeting"] (kills blue A watermark & frosted pill) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="home-greeting"][data-ag-claude-greeting="1"] {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 0 8px !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="home-greeting"][data-ag-claude-greeting="1"] > :not(.ag-claude-greeting-wrap) {
+  display: none !important;
+}
+
+/* Official Claude Desktop 2.0 Horizontal Inline Starburst + Greeting Headline */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .ag-claude-greeting-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  animation: ag-claude-home-reveal 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .ag-claude-spark-icon {
+  width: 34px;
+  height: 34px;
+  color: var(--cds-clay, #D97757);
+  flex-shrink: 0;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .ag-claude-greeting-text {
+  font-family: var(--ag-font-display) !important;
+  font-size: clamp(26px, 2.6vw, 32px) !important;
+  line-height: 1.25 !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--cds-text-primary) !important;
+}
+
+/* Optional Compact Capsule (ONLY visible when homeMode === 'capsule', placed BELOW composer so it NEVER overlaps workspace bar) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) #ag-claude-home-capsule {
+  position: fixed;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  background-color: transparent;
+  border: 1px solid var(--cds-border-subtle);
+  color: var(--cds-text-muted);
+  font-family: var(--ag-font-ui) !important;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) #ag-claude-home-capsule:hover,
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) #ag-claude-home-capsule[aria-expanded="true"] {
+  background-color: var(--cds-bg-surface);
+  color: var(--cds-text-primary);
+  border-color: var(--cds-border-default);
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) #ag-claude-home-capsule .ag-cap-spark {
+  width: 12px;
+  height: 12px;
+  color: var(--cds-clay, #D97757);
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) #ag-claude-home-capsule.ag-hidden,
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) #ag-claude-home-panel.ag-hidden {
+  display: none !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) #ag-claude-home-panel {
+  position: fixed;
+  z-index: 45;
+  width: min(460px, calc(100vw - 32px));
+  padding: 14px 16px 13px;
+  box-sizing: border-box;
+  border-radius: 14px;
+  background-color: var(--cds-bg-surface);
+  border: 1px solid var(--cds-border-default);
+  box-shadow: var(--cds-shadow-popover);
+  color: var(--cds-text-primary);
+  font-family: var(--ag-font-ui) !important;
+  font-variant-numeric: tabular-nums;
+  animation: ag-claude-home-reveal 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ag-hm-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.ag-hm-title { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; }
+.ag-hm-title svg { width: 13px; height: 13px; color: var(--cds-clay, #D97757); }
+.ag-hm-controls { display: inline-flex; align-items: center; gap: 6px; }
+.ag-hm-pills { display: inline-flex; padding: 2px; border-radius: 7px; background: var(--cds-bg-well); border: 1px solid var(--cds-border-subtle); }
+.ag-hm-pill { all: unset; cursor: pointer; padding: 2px 7px; border-radius: 5px; font-size: 11px; color: var(--cds-text-muted); }
+.ag-hm-pill[data-active="1"] { background: var(--cds-bg-surface); color: var(--cds-text-primary); font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+.ag-hm-close { all: unset; cursor: pointer; padding: 2px 6px; border-radius: 5px; font-size: 10.5px; color: var(--cds-text-muted); border: 1px solid var(--cds-border-subtle); }
+.ag-hm-grid6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 10px; }
+.ag-hm-stat { padding: 7px 9px; border-radius: 9px; background: var(--cds-bg-canvas); border: 1px solid var(--cds-border-subtle); display: flex; flex-direction: column; gap: 2px; }
+.ag-hm-stat-label { font-size: 10.5px; color: var(--cds-text-muted); }
+.ag-hm-stat-val { font-size: 13.5px; font-weight: 600; color: var(--cds-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-hm-heatmap-box { padding: 9px 10px 8px; border-radius: 10px; background: var(--cds-bg-canvas); border: 1px solid var(--cds-border-subtle); }
+.ag-hm-heatmap-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; font-size: 11px; color: var(--cds-text-muted); }
+.ag-hm-legend { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; }
+.ag-hm-swatch { width: 9px; height: 9px; border-radius: 2px; background: var(--cds-heatmap-0); }
+.ag-hm-cells { display: grid; grid-template-columns: repeat(26, minmax(0, 1fr)); grid-template-rows: repeat(7, 11px); grid-auto-flow: column; gap: 3px; }
+.ag-hm-cell { width: 100%; height: 11px; border-radius: 2.5px; background: var(--cds-heatmap-0); }
+.ag-hm-cell[data-lv="1"], .ag-hm-swatch[data-lv="1"] { background: var(--cds-heatmap-1); }
+.ag-hm-cell[data-lv="2"], .ag-hm-swatch[data-lv="2"] { background: var(--cds-heatmap-2); }
+.ag-hm-cell[data-lv="3"], .ag-hm-swatch[data-lv="3"] { background: var(--cds-heatmap-3); }
+.ag-hm-cell[data-lv="4"], .ag-hm-swatch[data-lv="4"] { background: var(--cds-heatmap-4); }
+.ag-hm-foot { margin-top: 7px; font-size: 11px; color: var(--cds-text-muted); }

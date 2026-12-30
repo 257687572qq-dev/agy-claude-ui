@@ -1,0 +1,41 @@
+{
+  "id": "claude-classic-dark",
+  "label": "Claude Classic",
+  "mode": "dark",
+  "seeds": {
+    "background": "#191919",
+    "foreground": "#F0EFEC",
+    "primary": "#D97757",
+    "primaryForeground": "#FFFFFF",
+    "codeForeground": "#E1E0D9",
+    "sidebar": "#232220",
+    "card": "#2E2E2C",
+    "homeGlow": "#D9775714",
+    "border": "#FFFFFF14",
+    "cardBorder": "#FFFFFF1C",
+    "link": "#74ABE2",
+    "success": "#78C257",
+    "warning": "#FAB219",
+    "error": "#FF8181"
+  },
+  "syntax": {
+    "comment": "#8B949E",
+    "punctuation": "#C9D1D9",
+    "property": "#79C0FF",
+    "deleted": "#FFA198",
+    "inserted": "#7EE787",
+    "tag": "#7EE787",
+    "constant": "#79C0FF",
+    "number": "#79C0FF",
+    "string": "#A5D6FF",
+    "attrName": "#79C0FF",
+    "builtin": "#D2A8FF",
+    "operator": "#C9D1D9",
+    "variable": "#FFA657",
+    "attrValue": "#A5D6FF",
+    "keyword": "#FF7B72",
+    "function": "#D2A8FF",
+    "className": "#FFA657",
+    "regex": "#7EE787"
+  }
+}

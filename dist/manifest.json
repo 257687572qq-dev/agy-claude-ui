@@ -1,0 +1,30 @@
+{
+  "name": "agy-claude-ui",
+  "version": "1.0.0",
+  "builtAt": "2026-12-30T01:30:55.515Z",
+  "cssBytes": 79440,
+  "jsBytes": 111926,
+  "cssSha256": "908e2a9e54e0f6cb688c5ccdab97d0a2b766926cf82b1fe2ce0592051dc92cc7",
+  "jsSha256": "4a7fcc9d18192239e5750feb6354ec8116d3493f8c0a45a87e91b5f2181f6ef8",
+  "styleModules": [
+    "00-fonts.css",
+    "01-tokens-clay.css",
+    "02-tokens-classic.css",
+    "03-workbench-bridge.css",
+    "04-composer-markdown.css",
+    "05-loaders.css",
+    "06-home-capsule.css",
+    "07-quota-metrics.css",
+    "08-clawd-settings.css"
+  ],
+  "runtimeModules": [
+    "shared.js",
+    "i18n-runtime.js",
+    "wait-loader.js",
+    "home-dashboard.js",
+    "sidebar-quota.js",
+    "clawd-mascot.js",
+    "settings-panel.js",
+    "index.js"
+  ]
+}

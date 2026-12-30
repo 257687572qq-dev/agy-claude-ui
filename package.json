@@ -1,0 +1,58 @@
+{
+  "name": "agy-claude-ui",
+  "version": "1.0.0",
+  "description": "Pure 1:1 Claude Desktop & Claude Code UI engine for Google Antigravity — zero-tampering DevToolsActivePort CDP hot-injection + native frame-0 theme presets, editorial serif/sans/WenKai typography, reversible zh-CN UI, optional 26-week token heatmap, 5h/7d quota bars & Clawd mascot.",
+  "type": "module",
+  "author": "Miles",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/257687572qq-dev/agy-claude-ui.git"
+  },
+  "homepage": "https://github.com/257687572qq-dev/agy-claude-ui#readme",
+  "bugs": {
+    "url": "https://github.com/257687572qq-dev/agy-claude-ui/issues"
+  },
+  "keywords": [
+    "antigravity",
+    "google-antigravity",
+    "claude",
+    "claude-desktop",
+    "claude-code",
+    "theme",
+    "cdp",
+    "ui",
+    "anthropic",
+    "lxgw-wenkai"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "bin": {
+    "agy-claude-ui": "./bin/agy-claude-ui.mjs"
+  },
+  "files": [
+    "bin/",
+    "dist/",
+    "scripts/",
+    "src/",
+    "themes/",
+    "plugin.json",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md",
+    "CHANGELOG.zh-CN.md"
+  ],
+  "scripts": {
+    "start": "node ./bin/agy-claude-ui.mjs watch --bg",
+    "stop": "node ./bin/agy-claude-ui.mjs stop",
+    "build": "node ./scripts/build.mjs",
+    "apply": "node ./bin/agy-claude-ui.mjs apply",
+    "watch": "node ./bin/agy-claude-ui.mjs watch",
+    "revert": "node ./bin/agy-claude-ui.mjs revert",
+    "status": "node ./bin/agy-claude-ui.mjs status",
+    "fonts": "node ./bin/agy-claude-ui.mjs install-fonts",
+    "install-plugin": "node ./bin/agy-claude-ui.mjs install-plugin",
+    "test": "node --test test/*.test.mjs"
+  }
+}

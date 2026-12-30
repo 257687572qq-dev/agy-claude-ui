@@ -1,0 +1,122 @@
+/* ==========================================================================
+ * 08-clawd-settings.css — Optional Clawd Pixel Crab + Native Settings Panel
+ * ========================================================================== */
+
+html[data-ag-clawd="0"] #ag-clawd-mascot,
+html[data-ag-disabled] #ag-clawd-mascot {
+  display: none !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) #ag-clawd-mascot {
+  position: fixed;
+  z-index: 25;
+  width: 104px;
+  height: 72px;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 140ms ease;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) #ag-clawd-mascot .ag-clawd-hit {
+  position: absolute;
+  left: 48px;
+  top: 40px;
+  width: 48px;
+  height: 32px;
+  pointer-events: auto;
+  cursor: default;
+  touch-action: none;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) #ag-clawd-mascot.ag-clawd-dragging .ag-clawd-hit {
+  cursor: grabbing;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) #ag-clawd-mascot.ag-clawd-hidden {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) #ag-clawd-mascot.ag-clawd-hidden .ag-clawd-hit {
+  pointer-events: none !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) #ag-clawd-mascot canvas {
+  display: block;
+  width: 104px;
+  height: 72px;
+  pointer-events: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Native Settings -> Appearance "Pure Claude UI" Embedded Card */
+#ag-claude-settings-section {
+  font-family: var(--ag-font-ui);
+}
+
+#ag-claude-settings-section .ag-cs-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background-color: var(--cds-bg-well, rgba(128, 128, 128, 0.08));
+  gap: 2px;
+}
+
+#ag-claude-settings-section .ag-cs-btn {
+  all: unset;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--secondary-foreground);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+#ag-claude-settings-section .ag-cs-btn:hover {
+  color: var(--foreground);
+}
+
+#ag-claude-settings-section .ag-cs-btn[aria-pressed="true"] {
+  background-color: var(--card);
+  color: var(--foreground);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+#ag-claude-settings-section .ag-cs-switch {
+  position: relative;
+  display: inline-flex;
+  width: 34px;
+  height: 19px;
+  border-radius: 9999px;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  background-color: var(--cds-border-strong, rgba(128, 128, 128, 0.3));
+  transition: background-color 140ms ease;
+}
+
+#ag-claude-settings-section .ag-cs-switch[aria-checked="true"] {
+  background-color: var(--cds-accent, #C6613F);
+}
+
+#ag-claude-settings-section .ag-cs-switch > span {
+  position: absolute;
+  top: 2.5px;
+  left: 2.5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background-color: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 140ms ease;
+}
+
+#ag-claude-settings-section .ag-cs-switch[aria-checked="true"] > span {
+  transform: translateX(15px);
+}

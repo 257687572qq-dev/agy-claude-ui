@@ -1,0 +1,41 @@
+{
+  "id": "claude-clay-light",
+  "label": "Claude Clay",
+  "mode": "light",
+  "seeds": {
+    "background": "#FAF9F5",
+    "foreground": "#141413",
+    "primary": "#C6613F",
+    "primaryForeground": "#FFFFFF",
+    "codeForeground": "#A3412B",
+    "sidebar": "#F5F3EC",
+    "card": "#FFFFFF",
+    "homeGlow": "#D9775714",
+    "border": "#1F1E1D1A",
+    "cardBorder": "#1F1E1D24",
+    "link": "#B4552F",
+    "success": "#4E7A3C",
+    "warning": "#96690C",
+    "error": "#B53333"
+  },
+  "syntax": {
+    "comment": "#8F8C84",
+    "punctuation": "#6F6D66",
+    "property": "#A3412B",
+    "deleted": "#B53333",
+    "inserted": "#4E7A3C",
+    "tag": "#A3412B",
+    "constant": "#A3412B",
+    "number": "#9A5B13",
+    "string": "#4E7A3C",
+    "attrName": "#8A5A00",
+    "builtin": "#4E7A3C",
+    "operator": "#5F5D57",
+    "variable": "#8A4B26",
+    "attrValue": "#2F6F73",
+    "keyword": "#B4552F",
+    "function": "#6B4FA0",
+    "className": "#6B4FA0",
+    "regex": "#9A5B13"
+  }
+}

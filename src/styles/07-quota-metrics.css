@@ -1,0 +1,171 @@
+/* ==========================================================================
+ * 07-quota-metrics.css — 1:1 Claude Desktop Native Context/Quota Popover
+ * + Quiet Bottom-Left Sidebar 5h / 7d Live Quota Progress Bars
+ * ========================================================================== */
+
+/* 1. Native Composer Context Ring & 360px Popover */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="context-usage-indicator"] {
+  border-radius: 9999px !important;
+  color: var(--cds-text-muted) !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="context-usage-indicator"]:is(:hover, [data-popup-open], [aria-expanded="true"]) {
+  background-color: var(--cds-bg-hover) !important;
+  color: var(--cds-text-primary) !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="context-usage-indicator"] svg circle:first-of-type {
+  stroke: var(--cds-border-strong) !important;
+  opacity: 1 !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="context-usage-indicator"] svg circle:last-of-type {
+  stroke: var(--cds-accent) !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="context-usage-indicator"][data-ag-ctx-severity="warning"] svg circle:last-of-type {
+  stroke: var(--cds-fill-warning) !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="context-usage-indicator"][data-ag-ctx-severity="critical"] svg circle:last-of-type {
+  stroke: var(--cds-fill-danger) !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-popover-popup]:has([data-testid="context-usage-panel"]), [data-popover-popup]:has([data-testid="model-quota-panel"])) {
+  width: 360px !important;
+  max-width: calc(100vw - 2rem) !important;
+  padding: 6px 0 !important;
+  border-radius: 12px !important;
+  background-color: var(--cds-bg-surface) !important;
+  border: 1px solid var(--cds-border-default) !important;
+  box-shadow: var(--cds-shadow-popover) !important;
+  font-family: var(--ag-font-ui) !important;
+  font-size: 12px !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--cds-text-primary) !important;
+}
+
+/* Native Quota Row -> 4px Claude Horizontal Bar */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="model-quota-panel"] [role="group"] > div.grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto auto !important;
+  align-items: baseline !important;
+  column-gap: 6px !important;
+  row-gap: 0 !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="model-quota-panel"] [role="group"] > div.grid > span:nth-child(2) > div {
+  display: none !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="model-quota-panel"] [role="group"] > div.grid::after {
+  content: "" !important;
+  display: block !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+  width: 100% !important;
+  height: 4px !important;
+  margin-top: 5px !important;
+  border-radius: 3px !important;
+  background-color: var(--cds-alpha-1) !important;
+  background-image: linear-gradient(var(--ag-quota-bar-color, var(--cds-accent)), var(--ag-quota-bar-color, var(--cds-accent))) !important;
+  background-repeat: no-repeat !important;
+  background-size: var(--ag-quota-used, 0%) 100% !important;
+  transition: background-size 220ms ease !important;
+}
+
+/* 2. Quiet Bottom-Left Sidebar 5h / 7d Live Quota Card */
+html[data-ag-sidebar-quota="0"] #ag-claude-sidebar-quota,
+html[data-ag-disabled] #ag-claude-sidebar-quota {
+  display: none !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) #ag-claude-sidebar-quota {
+  margin: 4px 8px 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--cds-bg-canvas) 65%, transparent);
+  border: 1px solid var(--cds-border-subtle);
+  font-family: var(--ag-font-ui);
+  font-size: 11px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  color: var(--cds-text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  user-select: none;
+}
+
+.ag-sq-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ag-sq-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cds-text-primary);
+}
+
+.ag-sq-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ag-sq-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background-color: var(--cds-clay, #D97757);
+}
+
+.ag-sq-badge {
+  font-size: 9.5px;
+  font-weight: 500;
+  padding: 0.5px 4.5px;
+  border-radius: 4px;
+  background-color: var(--cds-accent-soft);
+  color: var(--cds-accent);
+}
+
+.ag-sq-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 6px;
+}
+
+.ag-sq-win {
+  font-size: 10px;
+  color: var(--cds-text-muted);
+}
+
+.ag-sq-track {
+  height: 3.5px;
+  border-radius: 9999px;
+  background-color: var(--cds-meter-track);
+  overflow: hidden;
+}
+
+.ag-sq-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background-color: var(--cds-accent);
+  transition: width 240ms ease;
+}
+
+.ag-sq-fill[data-sev="warning"] { background-color: var(--cds-fill-warning); }
+.ag-sq-fill[data-sev="critical"] { background-color: var(--cds-fill-danger); }
+
+.ag-sq-pct {
+  font-size: 10.5px;
+  font-weight: 500;
+  text-align: right;
+  color: var(--cds-text-primary);
+}
+
+.ag-sq-reset {
+  font-size: 9.5px;
+  color: var(--cds-text-muted);
+  text-align: right;
+  margin-top: -1px;
+}

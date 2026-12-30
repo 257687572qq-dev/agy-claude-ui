@@ -1,0 +1,6 @@
+{
+  "name": "agy-claude-ui",
+  "displayName": "Pure Claude UI",
+  "version": "1.0.0",
+  "description": "纯净 Claude Desktop / Claude Code 界面美学主题包：提供陶土暖调 (Claude Clay) 与经典素白 (Claude Classic) 首帧零闪烁原生色板，配合 DevToolsActivePort 无损运行时重绘引擎。"
+}

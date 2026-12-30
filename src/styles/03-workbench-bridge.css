@@ -1,0 +1,280 @@
+/* ==========================================================================
+ * 03-workbench-bridge.css — 1:1 Claude Desktop Full-Bleed Window Split,
+ * Sidebar Anatomy, Seamless Header, Prism Syntax & Embedded VS Code Bridge
+ * ========================================================================== */
+
+/* 1. Full-Bleed Claude Desktop Window Layout (removes Antigravity's floating rounded card frame) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(body, #root, .agy-app-shell, [data-testid="app-canvas"], [data-testid="conversation-view"], [data-main-content-body], .browser-hole-opaque) {
+  background-color: var(--cds-bg-canvas) !important;
+  color: var(--cds-text-primary);
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .agy-inset-shell {
+  --shell-canvas: var(--cds-bg-sidebar) !important;
+  --card-edge: transparent !important;
+  background-color: var(--cds-bg-sidebar) !important;
+  padding: 0 !important;
+  gap: 0 !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .agy-sheet {
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  border-left: 1px solid var(--cds-border-subtle) !important;
+  background-color: var(--cds-bg-canvas) !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .agy-sheet [data-main-content-body],
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .agy-sheet > div {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .agy-sheet [data-main-content-body]::after {
+  display: none !important;
+}
+
+/* 2. Seamless Top Header & Titlebar (matches Claude Desktop's calm borderless top bar) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="pane-titlebar-toolbar"], .agy-titlebar) {
+  background-color: var(--cds-bg-canvas) !important;
+  border-bottom: 1px solid transparent !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="title-menu-bar"] > div:nth-child(n+2) {
+  display: none !important;
+}
+
+/* Hide vertical turn-dot rail unless hovered so reading column stays pure like Claude */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conversation-navigator"] {
+  opacity: 0 !important;
+  transition: opacity 180ms ease !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conversation-navigator"]:hover {
+  opacity: 0.75 !important;
+}
+
+/* 3. 1:1 Claude Desktop Left Sidebar */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.bg-sidebar, .agy-sidebar, [data-testid="sidebar"], [data-testid="conversation-list-sidebar"]) {
+  background-color: var(--cds-bg-sidebar) !important;
+  color: var(--cds-text-secondary);
+}
+
+/* Claude Brand Header mounted in-place inside [data-testid="app-logo-menu-trigger"] */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="app-logo-menu-trigger"][data-ag-claude-brand="1"] {
+  width: auto !important;
+  gap: 4px !important;
+  padding: 0 7px 0 6px !important;
+  color: var(--cds-text-primary) !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="app-logo-menu-trigger"][data-ag-claude-brand="1"] > svg:first-of-type {
+  display: none !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="app-logo-menu-trigger"][data-ag-claude-brand="1"] > svg:last-of-type {
+  opacity: 0.55;
+  color: var(--cds-text-muted);
+}
+
+#ag-claude-brand-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  height: 26px;
+  user-select: none;
+}
+
+#ag-claude-brand-bar .ag-brand-spark {
+  width: 17px;
+  height: 17px;
+  color: var(--cds-clay, #D97757);
+  flex-shrink: 0;
+}
+
+#ag-claude-brand-bar .ag-brand-word {
+  font-family: var(--ag-font-display) !important;
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--cds-text-primary);
+}
+
+[data-ag-brand-hidden="1"] {
+  display: none !important;
+}
+
+/* Right Auxiliary Pane Tabs & Breadcrumbs: warm neutral stone instead of purple/lavender */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="side-panel-tab-strip-scroller"] {
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  padding-left: 6px !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .agy-aux-tab {
+  border-radius: 8px !important;
+  color: var(--cds-text-muted) !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .agy-aux-tab:is([data-active="true"], [aria-selected="true"], .bg-secondary, [class*="bg-primary"], [class*="bg-accent"]) {
+  background-color: var(--cds-bg-selected) !important;
+  color: var(--cds-text-primary) !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-aux-pane-focus-scope="true"] [data-testid="breadcrumb-segment"]:first-child {
+  padding-left: 6px !important;
+}
+
+/* Claude Desktop "+ New chat" Button: warm terracotta circle icon + clean text */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="new-conversation-button"], [data-testid="sidebar-navigation-items"] > a[href="/"]) {
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  color: var(--cds-text-primary) !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  transition: background-color 120ms ease !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="new-conversation-button"], [data-testid="sidebar-navigation-items"] > a[href="/"]):hover {
+  background-color: var(--cds-bg-hover) !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="sidebar-navigation-items"] > a[href="/"] svg {
+  color: var(--cds-accent) !important;
+}
+
+/* Sidebar Section Headers (Pinned / Recents) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="section-header"] {
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  color: var(--cds-text-muted) !important;
+  letter-spacing: 0.01em !important;
+}
+
+/* Sidebar Conversation Rows */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conversation-row-sidebar"] {
+  border-radius: 8px !important;
+  font-size: 13.5px !important;
+  line-height: 20px !important;
+  font-weight: 400 !important;
+  color: var(--cds-text-secondary) !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conversation-row-sidebar"]:hover {
+  background-color: var(--cds-bg-hover) !important;
+  color: var(--cds-text-primary) !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(
+  .agy-sidebar-item[aria-selected="true"],
+  .agy-sidebar-item.is-selected,
+  [data-testid="conversation-row-sidebar"][aria-selected="true"],
+  [data-testid="conversation-row-sidebar"][data-active="true"],
+  .agy-sidebar-row[data-selected="true"]
+) {
+  background-color: var(--cds-bg-selected) !important;
+  color: var(--cds-text-primary) !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  --row-bg: var(--cds-bg-selected) !important;
+}
+
+/* Subtle 7px Pill Scrollbars */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(body, [data-testid="autoscroll-viewport"], [data-main-content-body], [data-testid="conversation-list-sidebar"], pre, .md-code-surface)::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(body, [data-testid="autoscroll-viewport"], [data-main-content-body], [data-testid="conversation-list-sidebar"], pre, .md-code-surface)::-webkit-scrollbar-track {
+  background: transparent;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(body, [data-testid="autoscroll-viewport"], [data-main-content-body], [data-testid="conversation-list-sidebar"], pre, .md-code-surface)::-webkit-scrollbar-thumb {
+  background: var(--cds-border-default);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 9999px;
+}
+
+/* 4. Prism Syntax & Full Embedded VS Code / Monaco / Diff / Xterm Bridge */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) body.theme-light {
+  --syntax-default-fg: #2B2A27 !important;
+  --syntax-comment: #8A877F !important;
+  --syntax-punctuation: #6E6C65 !important;
+  --syntax-property: #9E3D26 !important;
+  --syntax-tag: #9E3D26 !important;
+  --syntax-constant: #9E3D26 !important;
+  --syntax-deleted: #B53333 !important;
+  --syntax-number: #965712 !important;
+  --syntax-string: #3F6E31 !important;
+  --syntax-inserted: #3F6E31 !important;
+  --syntax-attr-name: #855600 !important;
+  --syntax-builtin: #3F6E31 !important;
+  --syntax-operator: #5F5D57 !important;
+  --syntax-variable: #874823 !important;
+  --syntax-attr-value: #29686C !important;
+  --syntax-keyword: #B4532A !important;
+  --syntax-function: #5F4596 !important;
+  --syntax-class-name: #5F4596 !important;
+  --syntax-regex: #965712 !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(body.theme-dark, body.dark) {
+  --syntax-default-fg: #E8E5DC !important;
+  --syntax-comment: #857F73 !important;
+  --syntax-punctuation: #A8A396 !important;
+  --syntax-property: #E5867A !important;
+  --syntax-tag: #E5867A !important;
+  --syntax-constant: #E5867A !important;
+  --syntax-deleted: #E5786D !important;
+  --syntax-number: #D9A26B !important;
+  --syntax-string: #A9C68A !important;
+  --syntax-inserted: #8DB676 !important;
+  --syntax-attr-name: #E3C07A !important;
+  --syntax-builtin: #A9C68A !important;
+  --syntax-operator: #C8C2B4 !important;
+  --syntax-variable: #E8C08A !important;
+  --syntax-attr-value: #9CC3BE !important;
+  --syntax-keyword: #D97757 !important;
+  --syntax-function: #E3C07A !important;
+  --syntax-class-name: #E3C07A !important;
+  --syntax-regex: #E0A458 !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) {
+  --vscode-foreground: var(--cds-text-secondary) !important;
+  --vscode-descriptionForeground: var(--cds-text-muted) !important;
+  --vscode-icon-foreground: var(--cds-text-secondary) !important;
+  --vscode-focusBorder: var(--cds-accent) !important;
+  --vscode-editor-background: var(--cds-bg-canvas) !important;
+  --vscode-editorGutter-background: var(--cds-bg-canvas) !important;
+  --vscode-editorPane-background: var(--cds-bg-canvas) !important;
+  --vscode-editor-foreground: var(--cds-text-primary) !important;
+  --vscode-editor-selectionBackground: rgba(217, 119, 87, 0.22) !important;
+  --vscode-editor-lineHighlightBackground: var(--cds-alpha-1) !important;
+  --vscode-editorCursor-foreground: var(--cds-accent) !important;
+  --vscode-editorWidget-background: var(--cds-bg-surface) !important;
+  --vscode-editorWidget-border: var(--cds-border-default) !important;
+  --vscode-input-background: var(--cds-bg-surface) !important;
+  --vscode-input-foreground: var(--cds-text-primary) !important;
+  --vscode-input-border: var(--cds-border-default) !important;
+  --vscode-menu-background: var(--cds-bg-surface) !important;
+  --vscode-menu-foreground: var(--cds-text-primary) !important;
+  --vscode-menu-selectionBackground: var(--cds-bg-selected) !important;
+  --vscode-sideBar-background: var(--cds-bg-sidebar) !important;
+  --vscode-panel-background: var(--cds-bg-canvas) !important;
+  --vscode-panel-border: var(--cds-border-subtle) !important;
+  --vscode-tab-activeBackground: var(--cds-bg-canvas) !important;
+  --vscode-tab-inactiveBackground: var(--cds-bg-sidebar) !important;
+  --vscode-editorGroupHeader-tabsBackground: var(--cds-bg-sidebar) !important;
+  --vscode-button-background: var(--cds-accent) !important;
+  --vscode-button-foreground: #FFFFFF !important;
+  --vscode-button-hoverBackground: var(--cds-accent-hover) !important;
+  --vscode-terminal-background: var(--cds-bg-canvas) !important;
+  --vscode-terminal-foreground: var(--cds-text-primary) !important;
+  --vscode-terminalCursor-foreground: var(--cds-accent) !important;
+}
