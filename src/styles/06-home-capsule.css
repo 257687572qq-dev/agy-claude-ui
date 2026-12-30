@@ -9,6 +9,68 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* 1:1 Official Claude Desktop Centered Home Stage (Greeting + Composer united at optical ~44% vertical center) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-ag-home-stage="1"] {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 28px !important;
+  padding-bottom: 10vh !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-ag-home-hero="1"] {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  gap: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+/* Collapse Antigravity's hardcoded 264px empty spacer & trailing mt-auto wrapper around [data-testid="home-greeting"] */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-ag-home-hero="1"] > div:empty {
+  display: none !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-ag-home-hero="1"] > div.mt-auto {
+  margin-top: 0 !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-ag-home-composer-wrap="1"] {
+  flex: 0 0 auto !important;
+  width: min(760px, calc(100% - 32px)) !important;
+  max-width: 760px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  margin-top: 0 !important;
+}
+
+/* Strip decorative seasonal frost/snow canvases around Home composer (preserve Clawd [data-ag-plugin-ui="1"]) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-ag-home-composer-wrap="1"] canvas:not([data-ag-plugin-ui="1"]),
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-ag-home-stage="1"] > canvas:not([data-ag-plugin-ui="1"]) {
+  display: none !important;
+}
+
+/* Generous Claude Desktop Home Hero Composer proportions */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-ag-home-composer-card="1"] {
+  min-height: 120px !important;
+  border-radius: 20px !important;
+  padding: 16px 18px 12px !important;
+  justify-content: space-between !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-ag-home-composer-card="1"] :is(textarea, [contenteditable="true"], [data-lexical-editor="true"]) {
+  min-height: 48px !important;
+  font-size: 15.5px !important;
+  line-height: 1.55 !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-ag-home-composer-card="1"] [data-lexical-placeholder="true"] {
+  font-size: 15.5px !important;
+}
+
 /* Hide ALL stock children inside [data-testid="home-greeting"] (kills blue A watermark & frosted pill) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="home-greeting"][data-ag-claude-greeting="1"] {
   display: flex !important;
@@ -18,36 +80,43 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="home-g
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  padding: 0 0 8px !important;
+  padding: 0 !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="home-greeting"][data-ag-claude-greeting="1"] > :not(.ag-claude-greeting-wrap) {
   display: none !important;
 }
 
-/* Official Claude Desktop 2.0 Horizontal Inline Starburst + Greeting Headline */
+/* Official Claude Desktop 2.0 Horizontal Inline Starburst + Bold Hero Display Headline */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) .ag-claude-greeting-wrap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 16px;
   animation: ag-claude-home-reveal 260ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) .ag-claude-spark-icon {
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   color: var(--cds-clay, #D97757);
   flex-shrink: 0;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) .ag-claude-greeting-text {
   font-family: var(--ag-font-display) !important;
-  font-size: clamp(26px, 2.6vw, 32px) !important;
-  line-height: 1.25 !important;
+  font-size: clamp(36px, 3.4vw, 46px) !important;
+  line-height: 1.18 !important;
   font-weight: 400 !important;
-  letter-spacing: -0.01em !important;
+  letter-spacing: -0.015em !important;
+  font-feature-settings: "dlig" 0 !important;
   color: var(--cds-text-primary) !important;
+}
+
+/* Balanced optical spacing after full-width Chinese comma (neither 1em gap nor halt collision with Latin) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .ag-greeting-comma {
+  display: inline-block;
+  margin-right: -0.24em;
 }
 
 /* Optional Compact Capsule (ONLY visible when homeMode === 'capsule', placed BELOW composer so it NEVER overlaps workspace bar) */

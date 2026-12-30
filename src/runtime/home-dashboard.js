@@ -79,7 +79,68 @@ function createHomeDashboard(registry, initialData) {
     return out.replace(/\s+/g, ' ').trim();
   }
 
+  function clearHomeStage() {
+    const attrs = ['data-ag-home-stage', 'data-ag-home-hero', 'data-ag-home-composer-wrap', 'data-ag-home-composer-card'];
+    for (let i = 0; i < attrs.length; i++) {
+      const nodes = document.querySelectorAll('[' + attrs[i] + ']');
+      for (let j = 0; j < nodes.length; j++) nodes[j].removeAttribute(attrs[i]);
+    }
+  }
+
+  function syncHomeStage(greetingEl, composerEl) {
+    if (!greetingEl || !composerEl) {
+      clearHomeStage();
+      return;
+    }
+    const gAnc = new Set();
+    let cur = greetingEl;
+    while (cur && cur !== document.body) {
+      gAnc.add(cur);
+      cur = cur.parentElement;
+    }
+    let lca = null;
+    cur = composerEl;
+    while (cur && cur !== document.body) {
+      if (gAnc.has(cur)) {
+        lca = cur;
+        break;
+      }
+      cur = cur.parentElement;
+    }
+    if (!lca) {
+      clearHomeStage();
+      return;
+    }
+
+    if (lca.getAttribute('data-ag-home-stage') !== '1') {
+      clearHomeStage();
+      lca.setAttribute('data-ag-home-stage', '1');
+    }
+
+    // Collapse intermediate flex-grow/full-height wrappers above greeting so greeting + composer unite at optical center
+    cur = greetingEl;
+    while (cur && cur !== lca) {
+      if (cur.getAttribute('data-ag-home-hero') !== '1') {
+        cur.setAttribute('data-ag-home-hero', '1');
+      }
+      cur = cur.parentElement;
+    }
+
+    // Mark composer's direct child under lca and the composer card itself
+    let compWrap = composerEl;
+    while (compWrap && compWrap.parentElement && compWrap.parentElement !== lca) {
+      compWrap = compWrap.parentElement;
+    }
+    if (compWrap && compWrap !== lca && compWrap.getAttribute('data-ag-home-composer-wrap') !== '1') {
+      compWrap.setAttribute('data-ag-home-composer-wrap', '1');
+    }
+    if (composerEl.getAttribute('data-ag-home-composer-card') !== '1') {
+      composerEl.setAttribute('data-ag-home-composer-card', '1');
+    }
+  }
+
   function clearGreeting() {
+    clearHomeStage();
     if (greetingWrapEl) {
       greetingWrapEl.remove();
       greetingWrapEl = null;
@@ -115,7 +176,19 @@ function createHomeDashboard(registry, initialData) {
       greetingWrapEl.innerHTML =
         claudeSparkSvg('ag-claude-spark-icon') +
         '<span class="ag-claude-greeting-text"></span>';
-      greetingWrapEl.querySelector('.ag-claude-greeting-text').textContent = text;
+      const textEl = greetingWrapEl.querySelector('.ag-claude-greeting-text');
+      const commaIdx = text.indexOf('，');
+      if (isZh && commaIdx > 0 && commaIdx < text.length - 1) {
+        textEl.textContent = '';
+        textEl.appendChild(document.createTextNode(text.slice(0, commaIdx)));
+        const commaSpan = document.createElement('span');
+        commaSpan.className = 'ag-greeting-comma';
+        commaSpan.textContent = '，';
+        textEl.appendChild(commaSpan);
+        textEl.appendChild(document.createTextNode(text.slice(commaIdx + 1)));
+      } else {
+        textEl.textContent = text;
+      }
     }
   }
 
@@ -316,12 +389,22 @@ function createHomeDashboard(registry, initialData) {
     }
 
     const greeting = document.querySelector('[data-testid="home-greeting"]');
-    if (!greeting || !isElementVisible(greeting) || isModalOpen()) {
+    if (!greeting || !isElementVisible(greeting)) {
+      clearHomeStage();
       hideAll();
       return;
     }
 
     syncGreeting(greeting);
+    const composer = findActiveComposer();
+    if (composer && composer.el) {
+      syncHomeStage(greeting, composer.el);
+    }
+
+    if (isModalOpen()) {
+      hideAll();
+      return;
+    }
 
     const mode = getHomeMode();
     if (mode === 'minimal') {
@@ -330,7 +413,6 @@ function createHomeDashboard(registry, initialData) {
       return;
     }
 
-    const composer = findActiveComposer();
     if (!composer || !composer.rect) {
       hideAll();
       return;

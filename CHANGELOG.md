@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.2 - 2026-12-30
+
+### Centered Claude Desktop Hero Home Stage & Typography Polish
+- **Unified Optical-Center Home Stage (`home-dashboard.js`, `06-home-capsule.css`)**: Dynamically anchors `[data-testid="home-greeting"]` and the composer as one cohesive centerpiece (`justify-content: center`, `padding-bottom: 10vh`, `28px` coupling) while collapsing Antigravity's hardcoded `264px` empty spacer and seasonal frost canvases (keeping Clawd untouched).
+- **Hero Scale & Balanced CJK/Latin Comma Spacing**: Enlarged the Home starburst (`44×44px`), display greeting (`clamp(36px, 3.4vw, 46px)`), and rounded-`20px` hero composer (`120px` min-height, `760px` max-width); replaced tight `"halt"` punctuation with calibrated `-0.24em` optical kerning on Chinese commas so `下午好，Miles` sits with clean breathing room and zero glyph collision.
+- **Clean Home Topbar (`topbar-telemetry.js`)**: Automatically hides the empty `— tok/s` slot on the blank Home page so only the crisp `2.65B` total/heatmap pill appears until a conversation starts.
+
 ## 1.5.1 - 2026-12-30
 
 ### 1:1 Native Borderless Claude Desktop Sidebar Usage Redesign

@@ -448,9 +448,10 @@ function cleanupStaleDom() {
     const nodes = document.querySelectorAll(selectors[i]);
     for (let j = 0; j < nodes.length; j++) nodes[j].remove();
   }
-  const greeted = document.querySelectorAll('[data-ag-claude-greeting]');
-  for (let k = 0; k < greeted.length; k++) {
-    greeted[k].removeAttribute('data-ag-claude-greeting');
+  const homeAttrs = ['data-ag-claude-greeting', 'data-ag-home-stage', 'data-ag-home-hero', 'data-ag-home-composer-wrap', 'data-ag-home-composer-card'];
+  for (let a = 0; a < homeAttrs.length; a++) {
+    const els = document.querySelectorAll('[' + homeAttrs[a] + ']');
+    for (let k = 0; k < els.length; k++) els[k].removeAttribute(homeAttrs[a]);
   }
 }
 

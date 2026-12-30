@@ -418,6 +418,7 @@ function createTopbarTelemetry(registry, initialData) {
     }
 
     const hasCtx = Boolean(convId && budget && budget > 0);
+    const showSpeed = Boolean(convId || streaming || (Number.isFinite(tps) && tps > 0));
     const speedTxt = Number.isFinite(tps) && tps > 0
       ? (tps >= 100 ? Math.round(tps) : tps.toFixed(1)) + ' tok/s'
       : '— tok/s';
@@ -427,13 +428,16 @@ function createTopbarTelemetry(registry, initialData) {
       : '';
     const totalTxt = allTotal > 0 ? formatCompactTokens(allTotal) : '—';
     const compactMode = barW < 840 ? '1' : '0';
+    const usageSolo = !showSpeed && !hasCtx ? '1' : '0';
 
-    const renderKey = [streaming ? 1 : 0, speedTxt, hasCtx ? 1 : 0, ctxTxt, totalTxt, compactMode].join('|');
+    const renderKey = [streaming ? 1 : 0, showSpeed ? 1 : 0, speedTxt, hasCtx ? 1 : 0, ctxTxt, totalTxt, compactMode, usageSolo].join('|');
     if (renderKey !== lastBarKey) {
       lastBarKey = renderKey;
       strip.setAttribute('data-compact', compactMode);
+      speedEl.style.display = showSpeed ? '' : 'none';
       speedEl.setAttribute('data-streaming', streaming ? '1' : '0');
       speedValEl.textContent = speedTxt;
+      usageBtn.setAttribute('data-solo', usageSolo);
 
       const isZh = detectLocale() === 'zh';
       const speedTips = [];

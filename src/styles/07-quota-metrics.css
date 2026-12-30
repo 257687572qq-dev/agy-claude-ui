@@ -344,6 +344,10 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) #ag-claude-topbar-me
   transition: background-color 120ms ease;
 }
 
+.ag-tb-usage-btn[data-solo="1"] {
+  border-left: 0;
+}
+
 .ag-tb-usage-btn:hover,
 .ag-tb-usage-btn[aria-expanded="true"] {
   background-color: var(--cds-bg-hover);
