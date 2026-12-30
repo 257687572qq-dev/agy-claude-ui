@@ -128,8 +128,9 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="us
   font-weight: 400 !important;
 }
 
-/* Assistant Editorial Prose: Claude's Voice (explicit 400 body / 600 strong, zero tracking per CDS) */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], [data-testid="agent-response"], .agy-markdown, .prose) :is(p, li, blockquote, td) {
+/* Assistant Editorial Prose: Claude's Voice (explicit 400 body / 600 strong, zero tracking per CDS)
+ * Strictly scoped to markdown roots so non-prose UI cards inside agent-response (step-plan, diff cards, etc.) stay UI Sans. */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], .agy-markdown, .prose) :is(p, li, blockquote) {
   font-family: var(--ag-font-serif) !important;
   font-size: 16px !important;
   font-weight: 400 !important;
@@ -138,12 +139,12 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="pl
   font-feature-settings: "dlig" 0;
 }
 
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], [data-testid="agent-response"], .agy-markdown, .prose) :is(strong, b) {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], .agy-markdown, .prose) :is(strong, b) {
   font-weight: 600 !important;
 }
 
 /* Headings inside Assistant replies harmonize with prose font at clean 600 weight */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], [data-testid="agent-response"], .agy-markdown, .prose) :is(h1, h2, h3, h4) {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], .agy-markdown, .prose) :is(h1, h2, h3, h4) {
   font-family: var(--ag-font-serif) !important;
   font-weight: 600 !important;
   letter-spacing: -0.012em;
@@ -151,14 +152,14 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="pl
 }
 
 /* Status / Markdown Alert Callouts stay sleek compact UI Sans (like Claude status/tool cards) */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], [data-testid="agent-response"], .agy-markdown, .prose) .markdown-alert :is(p, li) {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], .agy-markdown, .prose) .markdown-alert :is(p, li) {
   font-family: var(--ag-font-ui) !important;
   font-size: 13.5px !important;
   font-weight: 400 !important;
   line-height: 1.56 !important;
   letter-spacing: 0 !important;
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], [data-testid="agent-response"], .agy-markdown, .prose) .markdown-alert :is(strong, b) {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], .agy-markdown, .prose) .markdown-alert :is(strong, b) {
   font-family: var(--ag-font-ui) !important;
   font-weight: 600 !important;
 }

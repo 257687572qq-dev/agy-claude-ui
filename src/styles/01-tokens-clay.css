@@ -53,8 +53,8 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) {
   --cds-bg-selected: #E8E6DC;
   --cds-bg-hover: rgba(31, 30, 29, 0.05);
   --cds-meter-track: rgba(31, 30, 29, 0.08);
-  --cds-inline-code-bg: rgba(61, 61, 58, 0.05);
-  --cds-inline-code-border: rgba(31, 30, 29, 0.15);
+  --cds-inline-code-bg: rgba(61, 61, 58, 0.065);
+  --cds-inline-code-border: transparent;
   --cds-inline-code-fg: #8A2424;
 
   --cds-border-subtle: rgba(31, 30, 29, 0.10);
@@ -162,8 +162,8 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-preset="clau
   --cds-bg-selected: #30302E;
   --cds-bg-hover: rgba(222, 220, 209, 0.06);
   --cds-meter-track: rgba(222, 220, 209, 0.10);
-  --cds-inline-code-bg: rgba(194, 192, 182, 0.06);
-  --cds-inline-code-border: rgba(222, 220, 209, 0.15);
+  --cds-inline-code-bg: rgba(222, 220, 209, 0.09);
+  --cds-inline-code-border: transparent;
   --cds-inline-code-fg: #FE8181;
 
   --cds-border-subtle: rgba(222, 220, 209, 0.10);

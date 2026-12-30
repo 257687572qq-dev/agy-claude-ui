@@ -131,8 +131,9 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="us
   font-weight: 400 !important;
 }
 
-/* Assistant Editorial Prose: Claude's Voice (explicit 400 body / 600 strong, zero tracking per CDS) */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], [data-testid="agent-response"], .agy-markdown, .prose) :is(p, li, blockquote, td) {
+/* Assistant Editorial Prose: Claude's Voice (explicit 400 body / 600 strong, zero tracking per CDS)
+ * Strictly scoped to markdown roots so non-prose UI cards inside agent-response (step-plan, diff cards, etc.) stay UI Sans. */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], .agy-markdown, .prose) :is(p, li, blockquote) {
   font-family: var(--ag-font-serif) !important;
   font-size: 16px !important;
   font-weight: 400 !important;
@@ -141,12 +142,12 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="pl
   font-feature-settings: "dlig" 0;
 }
 
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], [data-testid="agent-response"], .agy-markdown, .prose) :is(strong, b) {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], .agy-markdown, .prose) :is(strong, b) {
   font-weight: 600 !important;
 }
 
 /* Headings inside Assistant replies harmonize with prose font at clean 600 weight */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], [data-testid="agent-response"], .agy-markdown, .prose) :is(h1, h2, h3, h4) {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], .agy-markdown, .prose) :is(h1, h2, h3, h4) {
   font-family: var(--ag-font-serif) !important;
   font-weight: 600 !important;
   letter-spacing: -0.012em;
@@ -154,14 +155,14 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="pl
 }
 
 /* Status / Markdown Alert Callouts stay sleek compact UI Sans (like Claude status/tool cards) */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], [data-testid="agent-response"], .agy-markdown, .prose) .markdown-alert :is(p, li) {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], .agy-markdown, .prose) .markdown-alert :is(p, li) {
   font-family: var(--ag-font-ui) !important;
   font-size: 13.5px !important;
   font-weight: 400 !important;
   line-height: 1.56 !important;
   letter-spacing: 0 !important;
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], [data-testid="agent-response"], .agy-markdown, .prose) .markdown-alert :is(strong, b) {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="planner-response-text"], [data-markdown-root], .agy-markdown, .prose) .markdown-alert :is(strong, b) {
   font-family: var(--ag-font-ui) !important;
   font-weight: 600 !important;
 }
@@ -235,8 +236,8 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) {
   --cds-bg-selected: #E8E6DC;
   --cds-bg-hover: rgba(31, 30, 29, 0.05);
   --cds-meter-track: rgba(31, 30, 29, 0.08);
-  --cds-inline-code-bg: rgba(61, 61, 58, 0.05);
-  --cds-inline-code-border: rgba(31, 30, 29, 0.15);
+  --cds-inline-code-bg: rgba(61, 61, 58, 0.065);
+  --cds-inline-code-border: transparent;
   --cds-inline-code-fg: #8A2424;
 
   --cds-border-subtle: rgba(31, 30, 29, 0.10);
@@ -344,8 +345,8 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-preset="clau
   --cds-bg-selected: #30302E;
   --cds-bg-hover: rgba(222, 220, 209, 0.06);
   --cds-meter-track: rgba(222, 220, 209, 0.10);
-  --cds-inline-code-bg: rgba(194, 192, 182, 0.06);
-  --cds-inline-code-border: rgba(222, 220, 209, 0.15);
+  --cds-inline-code-bg: rgba(222, 220, 209, 0.09);
+  --cds-inline-code-border: transparent;
   --cds-inline-code-fg: #FE8181;
 
   --cds-border-subtle: rgba(222, 220, 209, 0.10);
@@ -1097,13 +1098,13 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="thinki
   color: var(--cds-text-secondary) !important;
 }
 
-/* Changed files, Live Step Plan & Artifact cards (single crisp 1px Claude hairline border) */
+/* Changed files, Live Step Plan & Artifact cards: quiet bg-200 + 0.5px hairline border (composer stays the sole elevated white card) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="changed-files-card"] {
-  background-color: var(--cds-bg-surface) !important;
-  border: 1px solid var(--cds-border-default) !important;
+  background-color: var(--cds-bg-code) !important;
+  border: 0.5px solid var(--cds-border-default) !important;
   border-radius: 12px !important;
   overflow: hidden !important;
-  box-shadow: 0 1px 2px rgba(20, 20, 19, 0.025) !important;
+  box-shadow: none !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="changed-files-card-header"] {
@@ -1112,35 +1113,79 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="change
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="changed-files-card-header"]:not(:only-child) {
-  border-bottom: 1px solid var(--cds-border-subtle) !important;
+  border-bottom: 0.5px solid var(--cds-border-subtle) !important;
 }
 
+/* Elevated action chip on quiet bg-200 diff card for clean Claude contrast */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="changed-files-card-review"] {
-  background-color: var(--cds-bg-code) !important;
-  border: 1px solid var(--cds-border-subtle) !important;
+  background-color: var(--cds-bg-surface) !important;
+  border: 0.5px solid var(--cds-border-default) !important;
   border-radius: 7px !important;
-  color: var(--cds-text-secondary) !important;
-  transition: background-color 120ms ease, color 120ms ease !important;
+  padding: 2px 8px !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--cds-text-primary) !important;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="changed-files-card-review"]:hover {
-  background-color: var(--cds-bg-selected) !important;
+  background-color: var(--cds-bg-hover) !important;
+  border-color: var(--cds-border-strong) !important;
   color: var(--cds-text-primary) !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan"] {
-  background-color: var(--cds-bg-surface) !important;
-  border: 1px solid var(--cds-border-default) !important;
+  background-color: var(--cds-bg-code) !important;
+  border: 0.5px solid var(--cds-border-default) !important;
   border-radius: 12px !important;
   padding: 10px 14px !important;
-  box-shadow: 0 1px 2px rgba(20, 20, 19, 0.025) !important;
+  margin-bottom: 10px !important;
+  box-shadow: none !important;
   font-family: var(--ag-font-ui) !important;
   font-size: 13.5px !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan"] :is(ol, ul) {
+  padding-left: 0 !important;
+  margin: 0 !important;
+  gap: 7px !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"],
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"] :is(span, p) {
+  font-family: var(--ag-font-ui) !important;
+  font-size: 13.5px !important;
+  line-height: 1.45 !important;
+  letter-spacing: 0 !important;
+  margin-top: 0 !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"][data-status="done"],
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"][data-status="done"] > span {
+  color: var(--cds-text-muted) !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"][data-status="done"] svg {
+  opacity: 0.72;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"][data-status="in_progress"],
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"][data-status="in_progress"] > span {
+  color: var(--cds-text-primary) !important;
+  font-weight: 500 !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"][data-status="pending"],
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"][data-status="pending"] > span {
+  color: color-mix(in srgb, var(--cds-text-secondary) 72%, var(--cds-text-muted)) !important;
+}
+
+/* Diff count breathing room (+N -M) in changed-files-card and overview panel */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="changed-files-card"], [data-testid="overview-panel-row-review-diff-stats"]) .text-green-500 + .text-red-500 {
+  margin-left: 5px !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-chip"] {
   border-radius: 7px !important;
   padding: 2px 7px !important;
+  font-size: 13.5px !important;
   color: var(--cds-text-muted) !important;
   transition: background-color 120ms ease, color 120ms ease !important;
 }
@@ -1167,14 +1212,14 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.md-code-surface
   box-shadow: none !important;
 }
 
-/* claude.ai inline code: text-danger-000 on 5% wash, 0.5px border-300, rounded 0.3rem, 0.9em */
+/* claude.ai inline code: clean borderless warm wash pill (avoids HiDPI 1px boxiness) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], .agy-markdown, .agy-message-content, .prose, [data-testid="planner-response-text"]) :not(pre) > code {
   background-color: var(--cds-inline-code-bg) !important;
-  border: 0.5px solid var(--cds-inline-code-border) !important;
+  border: 0 !important;
   color: var(--cds-inline-code-fg, var(--code-foreground)) !important;
-  border-radius: 0.3rem !important;
-  font-size: 0.9em !important;
-  padding: 1px 4px !important;
+  border-radius: 5px !important;
+  font-size: 0.88em !important;
+  padding: 1.5px 5px !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], .agy-markdown, .prose, [data-testid="planner-response-text"]) blockquote {
@@ -1186,22 +1231,30 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-r
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], .agy-markdown, .prose, [data-testid="planner-response-text"]) table {
   border-collapse: collapse;
-  border: 1px solid var(--cds-border-default);
+  border: 0.5px solid var(--cds-border-default);
   border-radius: 10px;
   overflow: hidden;
 }
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], .agy-markdown, .prose, [data-testid="planner-response-text"]) th {
   background-color: var(--cds-bg-code);
-  border: 1px solid var(--cds-border-subtle);
-  padding: 7px 12px;
+  border-bottom: 0.5px solid var(--cds-border-default);
+  padding: 8px 12px;
   font-family: var(--ag-font-ui) !important;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--cds-text-secondary) !important;
+  text-align: left;
 }
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], .agy-markdown, .prose, [data-testid="planner-response-text"]) td {
-  border: 1px solid var(--cds-border-subtle);
-  padding: 7px 12px;
-  font-size: 14px;
+  border-bottom: 0.5px solid var(--cds-border-subtle);
+  padding: 8px 12px;
+  font-family: var(--ag-font-ui) !important;
+  font-size: 13.5px !important;
+  line-height: 1.55 !important;
+  color: var(--cds-text-primary) !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], .agy-markdown, .prose, [data-testid="planner-response-text"]) tbody tr:last-child td {
+  border-bottom: 0;
 }
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], .agy-markdown, .prose, [data-testid="planner-response-text"]) a {
   color: var(--cds-link);
@@ -2395,54 +2448,55 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) #ag-clawd-mascot can
 /* --- 09-claude-polish.css --- */
 /* ==========================================================================
  * 09-claude-polish.css — claude.ai production detail layer
- * Heading rhythm, sidebar active/hover separation, breadcrumb hierarchy,
- * monochrome model glyph, auto-hiding hairline scrollbars.
+ * Scoped prose rhythm, theme-aware sidebar states, breadcrumb hierarchy,
+ * monochrome model glyph, inline file chips, hover-only timestamps,
+ * compact tool disclosures, auto-hiding hairline scrollbars.
  * ========================================================================== */
 
-/* 1. Assistant heading scale & rhythm (claude.ai: clear 600-weight steps, 20px above / 8px below) */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] :is(h1, h2, h3, h4) {
+/* 1. Assistant heading scale & rhythm (strictly markdown prose roots; never leaks into step-plan/cards) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) :is(h1, h2, h3, h4) {
   font-family: var(--ag-font-serif) !important;
   font-weight: 600 !important;
   color: var(--cds-text-primary) !important;
   letter-spacing: -0.01em !important;
   margin: 20px 0 8px !important;
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] h1 { font-size: 22px !important; line-height: 1.35 !important; }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] h2 { font-size: 19px !important; line-height: 1.4 !important; }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] h3 { font-size: 17px !important; line-height: 1.45 !important; }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] h4 { font-size: 16px !important; line-height: 1.5 !important; }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] :is(h1, h2, h3, h4):first-child {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) h1 { font-size: 22px !important; line-height: 1.35 !important; }
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) h2 { font-size: 19px !important; line-height: 1.4 !important; }
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) h3 { font-size: 17px !important; line-height: 1.45 !important; }
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) h4 { font-size: 16px !important; line-height: 1.5 !important; }
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) :is(h1, h2, h3, h4):first-child {
   margin-top: 4px !important;
   padding-top: 0 !important;
 }
 /* Host flex utilities pin heading margin-top at 12px via layered !important; add 8px padding to reach claude.ai's 20px lead-in */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] :is(h1, h2, h3, h4):not(:first-child) {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) :is(h1, h2, h3, h4):not(:first-child) {
   padding-top: 8px !important;
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] :is(h1, h2, h3, h4) {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) :is(h1, h2, h3, h4) {
   padding-bottom: 4px !important;
 }
 
-/* Lists & paragraphs breathe like claude.ai prose */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] :is(ul, ol) {
+/* Lists & paragraphs breathe like claude.ai prose (strictly markdown roots so step-plan ol stays flush) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) :is(ul, ol) {
   padding-left: 1.4em !important;
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] li + li {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) li + li {
   margin-top: 4px !important;
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] li::marker {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) li::marker {
   color: var(--cds-text-muted);
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] hr {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) hr {
   border: 0 !important;
   height: 0.5px !important;
   background: var(--cds-border-default) !important;
   margin: 20px 0 !important;
 }
 
-/* 2. Sidebar: clearly distinct active (bg-400 + 500 weight) vs. whisper-light hover */
+/* 2. Sidebar: theme-aware whisper-light hover vs. crisp active row (works in Light & Dark) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conversation-row-sidebar"]:hover:not([data-selected="true"]) {
-  background-color: rgba(31, 30, 29, 0.035) !important;
+  background-color: color-mix(in srgb, var(--cds-text-primary) 4%, transparent) !important;
   --row-bg: transparent !important;
 }
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conversation-row-sidebar"][data-selected="true"] {
@@ -2500,8 +2554,8 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(*:hover > [data-
   opacity: 1;
 }
 
-/* 6. claude.ai links: inherit ink + soft underline (terracotta reserved for brand & primary CTA) */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="agent-response"], [data-markdown-root], .agy-markdown, .prose) a {
+/* 6. claude.ai links: inherit ink + soft underline (strictly markdown prose; terracotta reserved for brand & CTA) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) a {
   color: var(--cds-text-primary) !important;
   text-decoration: underline !important;
   text-decoration-thickness: 1px !important;
@@ -2509,35 +2563,76 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="ag
   text-decoration-color: color-mix(in srgb, currentColor 32%, transparent) !important;
   transition: text-decoration-color 120ms ease !important;
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="agent-response"], [data-markdown-root], .agy-markdown, .prose) a:hover {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) a:hover {
   text-decoration-color: currentColor !important;
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] a :is(svg, img) {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) a :is(svg, img) {
   color: var(--cds-text-muted) !important;
   opacity: 0.85;
 }
 
-/* 7. Tool / plan / diff cards sit on quiet bg-200 so the composer remains the only elevated white card */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="step-plan"], [data-testid="changed-files-card"]) {
-  background-color: var(--cds-bg-code) !important;
-  border: 0.5px solid var(--cds-border-default) !important;
-  border-radius: 12px !important;
-  box-shadow: none !important;
+/* 7. Inline file / @mention pills: calm warm-stone reference chips matching Claude Desktop */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .context-scope-mention > :is(button, a) {
+  background-color: var(--cds-inline-code-bg) !important;
+  border: 0.5px solid var(--cds-border-subtle) !important;
+  border-radius: 5px !important;
+  padding: 0 5px !important;
+  color: var(--cds-text-primary) !important;
+  font-family: var(--ag-font-ui) !important;
+  font-size: 0.86em !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+  text-decoration: none !important;
+  transition: background-color 120ms ease, border-color 120ms ease !important;
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan"] {
-  margin-bottom: 10px !important;
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .context-scope-mention > :is(button, a):hover {
+  background-color: var(--cds-bg-selected) !important;
+  border-color: var(--cds-border-default) !important;
 }
 
-/* 8. Right split-pane tabs: whisper-light active pill */
+/* 8. Assistant action bar & hover-only timestamps (calm claude.ai timeline) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="cascade-system-message-toolbar"] button {
+  color: var(--cds-text-muted) !important;
+  border-radius: 6px !important;
+  opacity: 0.56;
+  transition: opacity 140ms ease, color 120ms ease, background-color 120ms ease !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="cascade-system-message-toolbar"] button:hover {
+  color: var(--cds-text-primary) !important;
+  background-color: var(--cds-bg-hover) !important;
+  opacity: 1 !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="cascade-system-message-toolbar"] [data-screenshot-volatile="true"] {
+  opacity: 0 !important;
+  color: var(--cds-text-muted) !important;
+  font-size: 12px !important;
+  transition: opacity 160ms ease !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(div:has(> [data-testid="agent-response"]):hover, div:has(> [data-testid="agent-response"]):focus-within, [data-testid="cascade-system-message-toolbar"]:hover) [data-testid="cascade-system-message-toolbar"] button {
+  opacity: 1;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(div:has(> [data-testid="agent-response"]):hover, div:has(> [data-testid="agent-response"]):focus-within, [data-testid="cascade-system-message-toolbar"]:hover) [data-testid="cascade-system-message-toolbar"] [data-screenshot-volatile="true"] {
+  opacity: 0.78 !important;
+}
+
+/* 9. Compact worked-for & tool-group disclosure triggers */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"]) {
+  font-size: 13.5px !important;
+  color: var(--cds-text-muted) !important;
+  transition: color 120ms ease !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"]):hover {
+  color: var(--cds-text-primary) !important;
+}
+
+/* 10. Right split-pane tabs & theme-aware popovers */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) .agy-aux-tab:is([data-active="true"], [aria-selected="true"], .bg-secondary, [class*="bg-primary"], [class*="bg-accent"]) {
   background-color: var(--cds-alpha-1) !important;
   color: var(--cds-text-primary) !important;
   box-shadow: none !important;
 }
-
-/* 9. Popovers & hover cards: hairline border, 12px radius, soft warm elevation */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-popover-popup], [role="tooltip"]:not([data-ag-plugin-ui])) {
   border: 0.5px solid var(--cds-border-default) !important;
   border-radius: 12px !important;
-  box-shadow: 0 4px 16px rgba(20, 20, 19, 0.08), 0 1px 3px rgba(20, 20, 19, 0.04) !important;
+  box-shadow: var(--cds-shadow-popover) !important;
 }

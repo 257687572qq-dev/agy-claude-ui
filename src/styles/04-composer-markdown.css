@@ -210,13 +210,13 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="thinki
   color: var(--cds-text-secondary) !important;
 }
 
-/* Changed files, Live Step Plan & Artifact cards (single crisp 1px Claude hairline border) */
+/* Changed files, Live Step Plan & Artifact cards: quiet bg-200 + 0.5px hairline border (composer stays the sole elevated white card) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="changed-files-card"] {
-  background-color: var(--cds-bg-surface) !important;
-  border: 1px solid var(--cds-border-default) !important;
+  background-color: var(--cds-bg-code) !important;
+  border: 0.5px solid var(--cds-border-default) !important;
   border-radius: 12px !important;
   overflow: hidden !important;
-  box-shadow: 0 1px 2px rgba(20, 20, 19, 0.025) !important;
+  box-shadow: none !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="changed-files-card-header"] {
@@ -225,35 +225,79 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="change
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="changed-files-card-header"]:not(:only-child) {
-  border-bottom: 1px solid var(--cds-border-subtle) !important;
+  border-bottom: 0.5px solid var(--cds-border-subtle) !important;
 }
 
+/* Elevated action chip on quiet bg-200 diff card for clean Claude contrast */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="changed-files-card-review"] {
-  background-color: var(--cds-bg-code) !important;
-  border: 1px solid var(--cds-border-subtle) !important;
+  background-color: var(--cds-bg-surface) !important;
+  border: 0.5px solid var(--cds-border-default) !important;
   border-radius: 7px !important;
-  color: var(--cds-text-secondary) !important;
-  transition: background-color 120ms ease, color 120ms ease !important;
+  padding: 2px 8px !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--cds-text-primary) !important;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="changed-files-card-review"]:hover {
-  background-color: var(--cds-bg-selected) !important;
+  background-color: var(--cds-bg-hover) !important;
+  border-color: var(--cds-border-strong) !important;
   color: var(--cds-text-primary) !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan"] {
-  background-color: var(--cds-bg-surface) !important;
-  border: 1px solid var(--cds-border-default) !important;
+  background-color: var(--cds-bg-code) !important;
+  border: 0.5px solid var(--cds-border-default) !important;
   border-radius: 12px !important;
   padding: 10px 14px !important;
-  box-shadow: 0 1px 2px rgba(20, 20, 19, 0.025) !important;
+  margin-bottom: 10px !important;
+  box-shadow: none !important;
   font-family: var(--ag-font-ui) !important;
   font-size: 13.5px !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan"] :is(ol, ul) {
+  padding-left: 0 !important;
+  margin: 0 !important;
+  gap: 7px !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"],
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"] :is(span, p) {
+  font-family: var(--ag-font-ui) !important;
+  font-size: 13.5px !important;
+  line-height: 1.45 !important;
+  letter-spacing: 0 !important;
+  margin-top: 0 !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"][data-status="done"],
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"][data-status="done"] > span {
+  color: var(--cds-text-muted) !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"][data-status="done"] svg {
+  opacity: 0.72;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"][data-status="in_progress"],
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"][data-status="in_progress"] > span {
+  color: var(--cds-text-primary) !important;
+  font-weight: 500 !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"][data-status="pending"],
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"][data-status="pending"] > span {
+  color: color-mix(in srgb, var(--cds-text-secondary) 72%, var(--cds-text-muted)) !important;
+}
+
+/* Diff count breathing room (+N -M) in changed-files-card and overview panel */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="changed-files-card"], [data-testid="overview-panel-row-review-diff-stats"]) .text-green-500 + .text-red-500 {
+  margin-left: 5px !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-chip"] {
   border-radius: 7px !important;
   padding: 2px 7px !important;
+  font-size: 13.5px !important;
   color: var(--cds-text-muted) !important;
   transition: background-color 120ms ease, color 120ms ease !important;
 }
@@ -280,14 +324,14 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.md-code-surface
   box-shadow: none !important;
 }
 
-/* claude.ai inline code: text-danger-000 on 5% wash, 0.5px border-300, rounded 0.3rem, 0.9em */
+/* claude.ai inline code: clean borderless warm wash pill (avoids HiDPI 1px boxiness) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], .agy-markdown, .agy-message-content, .prose, [data-testid="planner-response-text"]) :not(pre) > code {
   background-color: var(--cds-inline-code-bg) !important;
-  border: 0.5px solid var(--cds-inline-code-border) !important;
+  border: 0 !important;
   color: var(--cds-inline-code-fg, var(--code-foreground)) !important;
-  border-radius: 0.3rem !important;
-  font-size: 0.9em !important;
-  padding: 1px 4px !important;
+  border-radius: 5px !important;
+  font-size: 0.88em !important;
+  padding: 1.5px 5px !important;
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], .agy-markdown, .prose, [data-testid="planner-response-text"]) blockquote {
@@ -299,22 +343,30 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-r
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], .agy-markdown, .prose, [data-testid="planner-response-text"]) table {
   border-collapse: collapse;
-  border: 1px solid var(--cds-border-default);
+  border: 0.5px solid var(--cds-border-default);
   border-radius: 10px;
   overflow: hidden;
 }
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], .agy-markdown, .prose, [data-testid="planner-response-text"]) th {
   background-color: var(--cds-bg-code);
-  border: 1px solid var(--cds-border-subtle);
-  padding: 7px 12px;
+  border-bottom: 0.5px solid var(--cds-border-default);
+  padding: 8px 12px;
   font-family: var(--ag-font-ui) !important;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--cds-text-secondary) !important;
+  text-align: left;
 }
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], .agy-markdown, .prose, [data-testid="planner-response-text"]) td {
-  border: 1px solid var(--cds-border-subtle);
-  padding: 7px 12px;
-  font-size: 14px;
+  border-bottom: 0.5px solid var(--cds-border-subtle);
+  padding: 8px 12px;
+  font-family: var(--ag-font-ui) !important;
+  font-size: 13.5px !important;
+  line-height: 1.55 !important;
+  color: var(--cds-text-primary) !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], .agy-markdown, .prose, [data-testid="planner-response-text"]) tbody tr:last-child td {
+  border-bottom: 0;
 }
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], .agy-markdown, .prose, [data-testid="planner-response-text"]) a {
   color: var(--cds-link);

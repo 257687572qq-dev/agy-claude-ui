@@ -1,53 +1,54 @@
 /* ==========================================================================
  * 09-claude-polish.css — claude.ai production detail layer
- * Heading rhythm, sidebar active/hover separation, breadcrumb hierarchy,
- * monochrome model glyph, auto-hiding hairline scrollbars.
+ * Scoped prose rhythm, theme-aware sidebar states, breadcrumb hierarchy,
+ * monochrome model glyph, inline file chips, hover-only timestamps,
+ * compact tool disclosures, auto-hiding hairline scrollbars.
  * ========================================================================== */
 
-/* 1. Assistant heading scale & rhythm (claude.ai: clear 600-weight steps, 20px above / 8px below) */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] :is(h1, h2, h3, h4) {
+/* 1. Assistant heading scale & rhythm (strictly markdown prose roots; never leaks into step-plan/cards) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) :is(h1, h2, h3, h4) {
   font-family: var(--ag-font-serif) !important;
   font-weight: 600 !important;
   color: var(--cds-text-primary) !important;
   letter-spacing: -0.01em !important;
   margin: 20px 0 8px !important;
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] h1 { font-size: 22px !important; line-height: 1.35 !important; }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] h2 { font-size: 19px !important; line-height: 1.4 !important; }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] h3 { font-size: 17px !important; line-height: 1.45 !important; }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] h4 { font-size: 16px !important; line-height: 1.5 !important; }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] :is(h1, h2, h3, h4):first-child {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) h1 { font-size: 22px !important; line-height: 1.35 !important; }
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) h2 { font-size: 19px !important; line-height: 1.4 !important; }
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) h3 { font-size: 17px !important; line-height: 1.45 !important; }
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) h4 { font-size: 16px !important; line-height: 1.5 !important; }
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) :is(h1, h2, h3, h4):first-child {
   margin-top: 4px !important;
   padding-top: 0 !important;
 }
 /* Host flex utilities pin heading margin-top at 12px via layered !important; add 8px padding to reach claude.ai's 20px lead-in */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] :is(h1, h2, h3, h4):not(:first-child) {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) :is(h1, h2, h3, h4):not(:first-child) {
   padding-top: 8px !important;
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] :is(h1, h2, h3, h4) {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) :is(h1, h2, h3, h4) {
   padding-bottom: 4px !important;
 }
 
-/* Lists & paragraphs breathe like claude.ai prose */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] :is(ul, ol) {
+/* Lists & paragraphs breathe like claude.ai prose (strictly markdown roots so step-plan ol stays flush) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) :is(ul, ol) {
   padding-left: 1.4em !important;
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] li + li {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) li + li {
   margin-top: 4px !important;
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] li::marker {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) li::marker {
   color: var(--cds-text-muted);
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] hr {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) hr {
   border: 0 !important;
   height: 0.5px !important;
   background: var(--cds-border-default) !important;
   margin: 20px 0 !important;
 }
 
-/* 2. Sidebar: clearly distinct active (bg-400 + 500 weight) vs. whisper-light hover */
+/* 2. Sidebar: theme-aware whisper-light hover vs. crisp active row (works in Light & Dark) */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conversation-row-sidebar"]:hover:not([data-selected="true"]) {
-  background-color: rgba(31, 30, 29, 0.035) !important;
+  background-color: color-mix(in srgb, var(--cds-text-primary) 4%, transparent) !important;
   --row-bg: transparent !important;
 }
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="conversation-row-sidebar"][data-selected="true"] {
@@ -105,8 +106,8 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(*:hover > [data-
   opacity: 1;
 }
 
-/* 6. claude.ai links: inherit ink + soft underline (terracotta reserved for brand & primary CTA) */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="agent-response"], [data-markdown-root], .agy-markdown, .prose) a {
+/* 6. claude.ai links: inherit ink + soft underline (strictly markdown prose; terracotta reserved for brand & CTA) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) a {
   color: var(--cds-text-primary) !important;
   text-decoration: underline !important;
   text-decoration-thickness: 1px !important;
@@ -114,35 +115,76 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="ag
   text-decoration-color: color-mix(in srgb, currentColor 32%, transparent) !important;
   transition: text-decoration-color 120ms ease !important;
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="agent-response"], [data-markdown-root], .agy-markdown, .prose) a:hover {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) a:hover {
   text-decoration-color: currentColor !important;
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="agent-response"] a :is(svg, img) {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-markdown-root], [data-testid="planner-response-text"], .agy-markdown, .prose) a :is(svg, img) {
   color: var(--cds-text-muted) !important;
   opacity: 0.85;
 }
 
-/* 7. Tool / plan / diff cards sit on quiet bg-200 so the composer remains the only elevated white card */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="step-plan"], [data-testid="changed-files-card"]) {
-  background-color: var(--cds-bg-code) !important;
-  border: 0.5px solid var(--cds-border-default) !important;
-  border-radius: 12px !important;
-  box-shadow: none !important;
+/* 7. Inline file / @mention pills: calm warm-stone reference chips matching Claude Desktop */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .context-scope-mention > :is(button, a) {
+  background-color: var(--cds-inline-code-bg) !important;
+  border: 0.5px solid var(--cds-border-subtle) !important;
+  border-radius: 5px !important;
+  padding: 0 5px !important;
+  color: var(--cds-text-primary) !important;
+  font-family: var(--ag-font-ui) !important;
+  font-size: 0.86em !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+  text-decoration: none !important;
+  transition: background-color 120ms ease, border-color 120ms ease !important;
 }
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan"] {
-  margin-bottom: 10px !important;
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .context-scope-mention > :is(button, a):hover {
+  background-color: var(--cds-bg-selected) !important;
+  border-color: var(--cds-border-default) !important;
 }
 
-/* 8. Right split-pane tabs: whisper-light active pill */
+/* 8. Assistant action bar & hover-only timestamps (calm claude.ai timeline) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="cascade-system-message-toolbar"] button {
+  color: var(--cds-text-muted) !important;
+  border-radius: 6px !important;
+  opacity: 0.56;
+  transition: opacity 140ms ease, color 120ms ease, background-color 120ms ease !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="cascade-system-message-toolbar"] button:hover {
+  color: var(--cds-text-primary) !important;
+  background-color: var(--cds-bg-hover) !important;
+  opacity: 1 !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="cascade-system-message-toolbar"] [data-screenshot-volatile="true"] {
+  opacity: 0 !important;
+  color: var(--cds-text-muted) !important;
+  font-size: 12px !important;
+  transition: opacity 160ms ease !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(div:has(> [data-testid="agent-response"]):hover, div:has(> [data-testid="agent-response"]):focus-within, [data-testid="cascade-system-message-toolbar"]:hover) [data-testid="cascade-system-message-toolbar"] button {
+  opacity: 1;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(div:has(> [data-testid="agent-response"]):hover, div:has(> [data-testid="agent-response"]):focus-within, [data-testid="cascade-system-message-toolbar"]:hover) [data-testid="cascade-system-message-toolbar"] [data-screenshot-volatile="true"] {
+  opacity: 0.78 !important;
+}
+
+/* 9. Compact worked-for & tool-group disclosure triggers */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"]) {
+  font-size: 13.5px !important;
+  color: var(--cds-text-muted) !important;
+  transition: color 120ms ease !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"]):hover {
+  color: var(--cds-text-primary) !important;
+}
+
+/* 10. Right split-pane tabs & theme-aware popovers */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) .agy-aux-tab:is([data-active="true"], [aria-selected="true"], .bg-secondary, [class*="bg-primary"], [class*="bg-accent"]) {
   background-color: var(--cds-alpha-1) !important;
   color: var(--cds-text-primary) !important;
   box-shadow: none !important;
 }
-
-/* 9. Popovers & hover cards: hairline border, 12px radius, soft warm elevation */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is([data-popover-popup], [role="tooltip"]:not([data-ag-plugin-ui])) {
   border: 0.5px solid var(--cds-border-default) !important;
   border-radius: 12px !important;
-  box-shadow: 0 4px 16px rgba(20, 20, 19, 0.08), 0 1px 3px rgba(20, 20, 19, 0.04) !important;
+  box-shadow: var(--cds-shadow-popover) !important;
 }

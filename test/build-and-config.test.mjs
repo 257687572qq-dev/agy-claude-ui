@@ -75,3 +75,25 @@ test('config defaults enforce purest Claude UI minimalism and contain zero hardc
     rmSync(tempHome, { recursive: true, force: true });
   }
 });
+
+test('prose serif/list rules stay scoped to markdown roots and never leak into step-plan or break dark mode', () => {
+  const fontsCss = readFileSync(join(ROOT, 'src', 'styles', '00-fonts.css'), 'utf8');
+  const polishCss = readFileSync(join(ROOT, 'src', 'styles', '09-claude-polish.css'), 'utf8');
+  const composerCss = readFileSync(join(ROOT, 'src', 'styles', '04-composer-markdown.css'), 'utf8');
+
+  assert.equal(
+    /\[data-testid="agent-response"\][^{]*:is\(p,\s*li/.test(fontsCss),
+    false,
+    '00-fonts.css must not match bare [data-testid="agent-response"] for prose serif rules (leaks into step-plan)',
+  );
+  assert.equal(
+    /\[data-testid="agent-response"\][^{]*:is\(ul,\s*ol\)/.test(polishCss),
+    false,
+    '09-claude-polish.css must not indent bare [data-testid="agent-response"] lists (leaks into step-plan ol)',
+  );
+  assert.match(composerCss, /\[data-testid="step-plan-item"\][^}]*font-family:\s*var\(--ag-font-ui\)\s*!important/);
+  assert.match(composerCss, /\[data-testid="changed-files-card-review"\][^}]*background-color:\s*var\(--cds-bg-surface\)\s*!important/);
+  assert.match(polishCss, /\.context-scope-mention\s*>\s*:is\(button,\s*a\)/);
+  assert.match(polishCss, /\[data-testid="cascade-system-message-toolbar"\]\s*\[data-screenshot-volatile="true"\]/);
+  assert.equal(/rgba\(\s*(?:20,\s*20,\s*19|31,\s*30,\s*29)/.test(polishCss), false, '09-claude-polish.css must use theme-aware tokens, not hardcoded light rgba');
+});

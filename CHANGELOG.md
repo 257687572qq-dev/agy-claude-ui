@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.1 - 2026-12-30
+
+### Step Plan Typography, Inline Reference Chips & Dark-Mode Polish
+- **Scoped Editorial Prose Rules**: Tightened serif body/heading/list/link selectors in `00-fonts.css` and `09-claude-polish.css` strictly to markdown roots (`[data-markdown-root]`, `[data-testid="planner-response-text"]`, `.agy-markdown`, `.prose`), fixing `16px` serif font leakage and stray `19px` left list padding inside Antigravity's native `[data-testid="step-plan"]` checklist.
+- **Step Plan 3-Tier Visual Hierarchy**: Locked `[data-testid="step-plan-item"]` rows to crisp `13.5px` UI Sans with distinct visual levels (muted done items, medium-weight primary in-progress item with terracotta spinner, softened secondary pending items).
+- **Inline Chips, Diff Card, Tables & Quiet Timeline**: Styled inline file/mention pills (`.context-scope-mention`) as subtle warm-stone reference chips; elevated `[data-testid="changed-files-card-review"]` onto `bg-surface` with `5px` diff-count breathing room; removed HiDPI-boxy borders on inline `<code>`; converted markdown tables to crisp `13.5px` UI Sans with hairline row dividers; made assistant reply timestamps hover-only (`opacity: 0 → 0.78`) and replaced hardcoded light `rgba()` hover/popover rules with theme-aware CSS tokens for Dark Mode parity.
+
 ## 1.4.0 - 2026-12-30
 
 ### claude.ai Production Token Alignment
