@@ -18,8 +18,10 @@
   const initialData = window.__agClaudeSkinData || null;
   const i18n = safeRun('createI18nRuntime', function () { return createI18nRuntime(registry); }) || null;
   const waitLoader = safeRun('createWaitLoader', function () { return createWaitLoader(registry); }) || null;
+  const stepBilingual = safeRun('createStepBilingual', function () { return createStepBilingual(registry); }) || null;
   const dashboard = safeRun('createHomeDashboard', function () { return createHomeDashboard(registry, initialData); }) || null;
   const sidebarQuota = safeRun('createSidebarQuota', function () { return createSidebarQuota(registry); }) || null;
+  const topbarTelemetry = safeRun('createTopbarTelemetry', function () { return createTopbarTelemetry(registry, initialData); }) || null;
   const clawd = safeRun('createClawdMascot', function () { return createClawdMascot(registry); }) || null;
   const settingsPanel = safeRun('createSettingsPanel', function () { return createSettingsPanel(registry); }) || null;
 
@@ -30,8 +32,10 @@
     safeRun('syncNativeFrame0Theme', syncNativeFrame0Theme);
     if (i18n && i18n.sync) safeRun('i18n.sync', i18n.sync);
     if (waitLoader && waitLoader.sync) safeRun('waitLoader.sync', waitLoader.sync);
+    if (stepBilingual && stepBilingual.sync) safeRun('stepBilingual.sync', stepBilingual.sync);
     if (dashboard && dashboard.sync) safeRun('dashboard.sync', dashboard.sync);
     if (sidebarQuota && sidebarQuota.sync) safeRun('sidebarQuota.sync', sidebarQuota.sync);
+    if (topbarTelemetry && topbarTelemetry.sync) safeRun('topbarTelemetry.sync', topbarTelemetry.sync);
     if (clawd && clawd.sync) safeRun('clawd.sync', clawd.sync);
     if (settingsPanel && settingsPanel.sync) safeRun('settingsPanel.sync', settingsPanel.sync);
   }
@@ -40,6 +44,7 @@
     window.__agClaudeSkinData = payload;
     if (dashboard && dashboard.setData) safeRun('dashboard.setData', function () { dashboard.setData(payload); });
     if (sidebarQuota && sidebarQuota.setData) safeRun('sidebarQuota.setData', function () { sidebarQuota.setData(payload); });
+    if (topbarTelemetry && topbarTelemetry.setData) safeRun('topbarTelemetry.setData', function () { topbarTelemetry.setData(payload); });
   }
 
   function cleanup() {
@@ -51,7 +56,7 @@
   }
 
   window.__agClaudeSkin = {
-    version: '1.4.0',
+    version: '1.5.0',
     generation: generation,
     sync: syncAll,
     setData: setData,
@@ -94,10 +99,18 @@
     }, waitMs);
   }
 
+  function nodeHasStepPlan(node) {
+    if (!node || node.nodeType !== 1) return false;
+    const tid = node.getAttribute && node.getAttribute('data-testid');
+    if (tid === 'step-plan' || tid === 'step-plan-item') return true;
+    return Boolean(node.querySelector && node.querySelector('[data-testid="step-plan-item"]'));
+  }
+
   if (typeof MutationObserver !== 'undefined') {
     const mo = new MutationObserver(function (mutations) {
       let needFullSync = false;
       let needWaitSync = false;
+      let needStepSync = false;
 
       for (let i = 0; i < mutations.length; i++) {
         const m = mutations[i];
@@ -110,8 +123,12 @@
         }
         // Fast filter: ignore high-frequency token streaming inside prose/editor/terminal subtrees
         if (m.type === 'childList' && el.closest(STREAMING_ZONE_SEL)) {
+          if (el.closest('[data-testid="step-plan"]')) {
+            needStepSync = true;
+          }
           for (let a = 0; a < m.addedNodes.length; a++) {
-            if (nodeHasShimmer(m.addedNodes[a])) { needWaitSync = true; break; }
+            if (!needWaitSync && nodeHasShimmer(m.addedNodes[a])) needWaitSync = true;
+            if (!needStepSync && nodeHasStepPlan(m.addedNodes[a])) needStepSync = true;
           }
           if (!needWaitSync) {
             for (let r = 0; r < m.removedNodes.length; r++) {
@@ -126,8 +143,13 @@
 
       if (needFullSync) {
         scheduleSync();
-      } else if (needWaitSync && waitLoader && waitLoader.sync) {
-        safeRun('waitLoader.sync', waitLoader.sync);
+      } else {
+        if (needWaitSync && waitLoader && waitLoader.sync) {
+          safeRun('waitLoader.sync', waitLoader.sync);
+        }
+        if (needStepSync && stepBilingual && stepBilingual.sync) {
+          safeRun('stepBilingual.sync', stepBilingual.sync);
+        }
       }
     });
     mo.observe(document.documentElement, {
@@ -136,7 +158,8 @@
       attributes: true,
       attributeFilter: [
         'class', 'style', 'data-ag-preset', 'data-ag-disabled', 'data-ag-theme',
-        'data-ag-style', 'data-ag-home-mode', 'data-ag-sidebar-quota', 'data-ag-clawd',
+        'data-ag-style', 'data-ag-home-mode', 'data-ag-sidebar-quota',
+        'data-ag-topbar-metrics', 'data-ag-step-bilingual', 'data-ag-clawd',
         'data-theme', 'aria-modal',
       ],
     });

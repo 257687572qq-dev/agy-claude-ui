@@ -1,12 +1,20 @@
-// sidebar-quota.js — Native 360px Context/Quota Popover Enhancer
-// + Quiet Bottom-Left Sidebar 5h / 7d Live Gemini & Claude Quota Progress Bars
+// sidebar-quota.js — Authentic Claude Brand Bar + Authoritative Live 5h / 7d Quota Bars
+// Data priority: (1) Authoritative window.contextMeterAPI.getQuota() live pools -> (2) Native quota popover DOM cache.
+// Zero fabricated local token estimates.
 
 function createSidebarQuota(registry) {
+  let liveApiGroups = null;
   let cachedDomGroups = null;
   let lastSidebarHtml = '';
+  let lastFetchTs = 0;
+  let fetchInFlight = false;
 
   const sidebarCard = markPluginEl(document.createElement('div'));
   sidebarCard.id = 'ag-claude-sidebar-quota';
+  sidebarCard.title = '点击刷新实时配额';
+  sidebarCard.addEventListener('click', function () {
+    fetchLiveQuota(true);
+  });
 
   const brandBar = markPluginEl(document.createElement('div'));
   brandBar.id = 'ag-claude-brand-bar';
@@ -28,8 +36,6 @@ function createSidebarQuota(registry) {
       return;
     }
 
-    // Replace the stock Antigravity 'A' SVG directly inside [data-testid="app-logo-menu-trigger"]
-    // keeping its dropdown chevron and native app menu click 100% functional
     const logoBtn = document.querySelector('[data-testid="app-logo-menu-trigger"]');
     if (logoBtn && isElementVisible(logoBtn)) {
       logoBtn.setAttribute('data-ag-claude-brand', '1');
@@ -39,7 +45,6 @@ function createSidebarQuota(registry) {
       return;
     }
 
-    // Fallback: top of sidebar navigation
     const navItems = document.querySelector('[data-testid="sidebar-navigation-items"]');
     const navWrap = navItems && navItems.parentElement;
     if (!navWrap || !isElementVisible(navWrap) || navWrap.getBoundingClientRect().width < 160) {
@@ -65,6 +70,14 @@ function createSidebarQuota(registry) {
     }
   });
 
+  function severityForRemaining(leftPct) {
+    const p = Number(leftPct);
+    if (!Number.isFinite(p)) return 'normal';
+    if (p <= 10) return 'critical';
+    if (p <= 25) return 'warning';
+    return 'normal';
+  }
+
   function severityForUsed(usedPct) {
     const p = Number(usedPct) || 0;
     if (p >= 90) return 'critical';
@@ -72,13 +85,41 @@ function createSidebarQuota(registry) {
     return 'normal';
   }
 
+  function formatResetLabel(resetAtMs, countdownText, resetTimeText, isZh) {
+    const ms = Number(resetAtMs);
+    if (Number.isFinite(ms) && ms > Date.now()) {
+      const diffMin = Math.max(1, Math.ceil((ms - Date.now()) / 60000));
+      if (diffMin < 24 * 60) {
+        const h = Math.floor(diffMin / 60);
+        const m = String(diffMin % 60).padStart(2, '0');
+        return isZh
+          ? (h > 0 ? h + ':' + m + ' 后重置' : diffMin + ' 分钟后重置')
+          : (h > 0 ? 'resets in ' + h + 'h ' + m + 'm' : 'resets in ' + diffMin + 'm');
+      }
+      const d = new Date(ms);
+      const daysZh = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+      const daysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return isZh
+        ? daysZh[d.getDay()] + ' ' + hh + ':' + mm + ' 重置'
+        : daysEn[d.getDay()] + ' ' + hh + ':' + mm;
+    }
+    if (countdownText) {
+      return isZh ? String(countdownText).trim() + '后重置' : 'resets in ' + String(countdownText).trim();
+    }
+    if (resetTimeText) {
+      return isZh ? String(resetTimeText).trim() + ' 重置' : 'resets ' + String(resetTimeText).trim();
+    }
+    return '';
+  }
+
   function parsePercentFromCircle(circle) {
     if (!circle) return null;
     const da = Number(circle.getAttribute('stroke-dasharray'));
     const dOff = Number(circle.getAttribute('stroke-dashoffset'));
     if (!Number.isFinite(da) || da <= 0 || !Number.isFinite(dOff)) return null;
-    const usedRatio = Math.max(0, Math.min(1, dOff / da));
-    return Math.round(usedRatio * 1000) / 10;
+    return Math.round(Math.max(0, Math.min(1, dOff / da)) * 1000) / 10;
   }
 
   function parseUsedFromLeftText(text) {
@@ -95,9 +136,7 @@ function createSidebarQuota(registry) {
     if (btn && isSkinActive()) {
       const label = btn.getAttribute('aria-label') || '';
       const m = /(\d+(?:\.\d+)?)\s*%/i.exec(label);
-      if (m) {
-        btn.setAttribute('data-ag-ctx-severity', severityForUsed(Number(m[1])));
-      }
+      if (m) btn.setAttribute('data-ag-ctx-severity', severityForUsed(Number(m[1])));
     }
 
     const panels = document.querySelectorAll('[data-testid="model-quota-panel"]');
@@ -117,9 +156,9 @@ function createSidebarQuota(registry) {
           let usedPct = parsePercentFromCircle(circle);
           if (usedPct === null) usedPct = parseUsedFromLeftText(row.textContent);
           if (usedPct === null) usedPct = 0;
-          const sev = severityForUsed(usedPct);
+          const leftPct = Math.max(0, Math.min(100, Math.round(100 - usedPct)));
           row.setAttribute('data-ag-quota-row', '1');
-          row.setAttribute('data-ag-quota-severity', sev);
+          row.setAttribute('data-ag-quota-severity', severityForUsed(usedPct));
           row.style.setProperty('--ag-quota-used', usedPct.toFixed(1).replace(/\.0$/, '') + '%');
 
           const spans = row.querySelectorAll(':scope > span');
@@ -127,12 +166,13 @@ function createSidebarQuota(registry) {
           const resetLabel = spans[2] ? spans[2].textContent.trim() : '';
           rowItems.push({
             win: /5|hour|小时/i.test(winLabel) ? '5h' : '7d',
-            leftPct: Math.max(0, Math.min(100, Math.round(100 - usedPct))),
-            usedPct: usedPct,
+            leftPct: leftPct,
             reset: resetLabel,
+            resetFull: resetLabel,
           });
         }
         if (rowItems.length) {
+          rowItems.sort(function (a, b) { return a.win === '5h' ? -1 : b.win === '5h' ? 1 : 0; });
           parsedSnapshot.push({ title: gTitle, rows: rowItems });
         }
       }
@@ -140,129 +180,65 @@ function createSidebarQuota(registry) {
     }
   }
 
-  function formatResetTime(tsMs, isZh) {
-    if (!tsMs || !Number.isFinite(Number(tsMs))) return '';
-    const diff = Number(tsMs) - Date.now();
-    if (diff <= 0) return '';
-    const mins = Math.ceil(diff / 60000);
-    if (mins < 24 * 60) {
-      const h = Math.floor(mins / 60);
-      const m = String(mins % 60).padStart(2, '0');
-      return isZh ? h + ':' + m + ' 后重置' : 'resets in ' + h + 'h ' + m + 'm';
+  function parseApiPools(res) {
+    const pools = res && res.data && res.data.snapshot && Array.isArray(res.data.snapshot.pools)
+      ? res.data.snapshot.pools
+      : null;
+    if (!pools || !pools.length) return null;
+
+    const isZh = detectLocale() === 'zh';
+    const out = [];
+    for (let i = 0; i < pools.length; i++) {
+      const pool = pools[i];
+      const key = String(pool.poolKey || pool.title || '');
+      const title = /claude|3p|gpt|anthropic/i.test(key)
+        ? 'Claude'
+        : (/gemini/i.test(key) ? 'Gemini' : String(pool.title || 'Models'));
+      const rawBuckets = Array.isArray(pool.buckets) ? pool.buckets : [];
+      const rows = [];
+      for (let b = 0; b < rawBuckets.length; b++) {
+        const bk = rawBuckets[b];
+        if (typeof bk.remainingFraction !== 'number' || !Number.isFinite(bk.remainingFraction)) continue;
+        const win = bk.windowShort === '5h' || /5h|5小时/i.test(String(bk.windowKey || bk.bucketId || '')) ? '5h' : '7d';
+        const leftPct = Math.max(0, Math.min(100, Math.round(bk.remainingFraction * 100)));
+        rows.push({
+          win: win,
+          leftPct: leftPct,
+          reset: formatResetLabel(bk.resetAtMs, bk.countdownText, bk.resetTimeText, isZh),
+          resetFull: bk.resetTimeText ? (isZh ? bk.resetTimeText + ' 重置' : 'Resets ' + bk.resetTimeText) : '',
+        });
+      }
+      if (rows.length) {
+        rows.sort(function (a, b) { return a.win === '5h' ? -1 : b.win === '5h' ? 1 : 0; });
+        out.push({ title: title, rows: rows });
+      }
     }
-    const d = new Date(Number(tsMs));
-    const daysZh = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-    const daysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mm = String(d.getMinutes()).padStart(2, '0');
-    return isZh
-      ? daysZh[d.getDay()] + ' ' + hh + ':' + mm + ' 重置'
-      : daysEn[d.getDay()] + ' ' + hh + ':' + mm;
+    return out.length ? out : null;
   }
 
-  function extractQuotasFromRedux(isZh) {
-    try {
-      const store = findAntigravityReduxStore();
-      if (!store || typeof store.getState !== 'function') return null;
-      const st = store.getState();
-      const queries = st && st.modelQuotaApi && st.modelQuotaApi.queries;
-      if (!queries || typeof queries !== 'object') return null;
+  function fetchLiveQuota(force) {
+    if (!isSidebarQuotaActive()) return;
+    if (!force && document.hidden) return;
+    const api = window.contextMeterAPI;
+    if (!api || typeof api.getQuota !== 'function') return;
+    const now = Date.now();
+    if (!force && (fetchInFlight || now - lastFetchTs < 42000)) return;
 
-      const buckets = [];
-      const visit = function (obj, depth) {
-        if (!obj || typeof obj !== 'object' || depth > 5) return;
-        if (Array.isArray(obj)) {
-          for (let i = 0; i < obj.length; i++) visit(obj[i], depth + 1);
-          return;
+    fetchInFlight = true;
+    lastFetchTs = now;
+    Promise.resolve()
+      .then(function () { return api.getQuota(); })
+      .then(function (res) {
+        fetchInFlight = false;
+        const parsed = parseApiPools(res);
+        if (parsed) {
+          liveApiGroups = parsed;
+          syncSidebarCard();
         }
-        const hasFrac =
-          typeof obj.remainingFraction === 'number' ||
-          typeof obj.remainingPercentage === 'number' ||
-          typeof obj.usedPercentage === 'number' ||
-          typeof obj.remainingPct === 'number';
-        if (hasFrac) {
-          let leftPct = 100;
-          if (typeof obj.remainingFraction === 'number') leftPct = Math.round(obj.remainingFraction * 100);
-          else if (typeof obj.remainingPercentage === 'number') leftPct = Math.round(obj.remainingPercentage);
-          else if (typeof obj.remainingPct === 'number') leftPct = Math.round(obj.remainingPct);
-          else if (typeof obj.usedPercentage === 'number') leftPct = Math.round(100 - obj.usedPercentage);
-          leftPct = Math.max(0, Math.min(100, leftPct));
-
-          const rawName = String(obj.label || obj.title || obj.modelFamily || obj.group || obj.id || obj.window || '');
-          const rawReset = obj.resetTime || obj.resetsAt || obj.resetAt || obj.nextResetTime || '';
-          const resetMs = typeof rawReset === 'number'
-            ? (rawReset < 1e11 ? rawReset * 1000 : rawReset)
-            : (rawReset ? Date.parse(String(rawReset)) : NaN);
-
-          buckets.push({
-            rawName: rawName,
-            windowSec: Number(obj.windowSeconds || obj.durationSeconds || 0),
-            leftPct: leftPct,
-            usedPct: 100 - leftPct,
-            reset: Number.isFinite(resetMs) ? formatResetTime(resetMs, isZh) : '',
-          });
-        }
-        for (const k in obj) {
-          if (k === 'originalArgs' || k === 'endpointName') continue;
-          visit(obj[k], depth + 1);
-        }
-      };
-
-      const qKeys = Object.keys(queries);
-      for (let i = 0; i < qKeys.length; i++) {
-        const q = queries[qKeys[i]];
-        if (q && q.data) visit(q.data, 0);
-      }
-      if (!buckets.length) return null;
-
-      const geminiRows = [];
-      const claudeRows = [];
-      for (let b = 0; b < buckets.length; b++) {
-        const item = buckets[b];
-        const is5h = item.windowSec === 18000 || /5\s*h|5-hour|five/i.test(item.rawName);
-        const win = is5h ? '5h' : '7d';
-        if (/claude|anthropic|third|gpt/i.test(item.rawName)) {
-          if (!claudeRows.some(function (r) { return r.win === win; })) claudeRows.push({ win: win, leftPct: item.leftPct, usedPct: item.usedPct, reset: item.reset });
-        } else {
-          if (!geminiRows.some(function (r) { return r.win === win; })) geminiRows.push({ win: win, leftPct: item.leftPct, usedPct: item.usedPct, reset: item.reset });
-        }
-      }
-
-      const out = [];
-      if (geminiRows.length) out.push({ title: 'Gemini', rows: geminiRows });
-      if (claudeRows.length) out.push({ title: 'Claude', rows: claudeRows });
-      return out.length ? out : null;
-    } catch {
-      return null;
-    }
-  }
-
-  function buildLocalFallbackGroups(isZh) {
-    const d = window.__agClaudeSkinData;
-    const ul = d && d.usageLimits;
-    if (!ul || !ul.fiveHour || !ul.weeklyAll) return null;
-
-    const fhLeft = Math.max(0, Math.min(100, Math.round(100 - (Number(ul.fiveHour.pct) || 0))));
-    const wkLeft = Math.max(0, Math.min(100, Math.round(100 - (Number(ul.weeklyAll.pct) || 0))));
-    return [
-      {
-        title: isZh ? '本机额度估算' : 'Local Quota Est.',
-        rows: [
-          {
-            win: '5h',
-            leftPct: fhLeft,
-            usedPct: 100 - fhLeft,
-            reset: formatResetTime(ul.fiveHour.resetsAtMs, isZh),
-          },
-          {
-            win: '7d',
-            leftPct: wkLeft,
-            usedPct: 100 - wkLeft,
-            reset: formatResetTime(ul.weeklyAll.resetsAtMs, isZh),
-          },
-        ],
-      },
-    ];
+      })
+      .catch(function () {
+        fetchInFlight = false;
+      });
   }
 
   function findSidebarMountTarget() {
@@ -281,8 +257,7 @@ function createSidebarQuota(registry) {
       document.querySelector('.agy-sidebar') ||
       document.querySelector('aside');
     if (!sidebar || !isElementVisible(sidebar)) return null;
-    const rect = sidebar.getBoundingClientRect();
-    if (rect.width < 175) return null;
+    if (sidebar.getBoundingClientRect().width < 175) return null;
 
     const buttons = sidebar.querySelectorAll('button, a');
     for (let i = buttons.length - 1; i >= 0; i--) {
@@ -311,8 +286,7 @@ function createSidebarQuota(registry) {
       return;
     }
 
-    const isZh = detectLocale() === 'zh';
-    const groups = extractQuotasFromRedux(isZh) || cachedDomGroups || buildLocalFallbackGroups(isZh);
+    const groups = liveApiGroups || cachedDomGroups;
     if (!groups || !groups.length) {
       if (sidebarCard.isConnected) sidebarCard.remove();
       return;
@@ -332,16 +306,17 @@ function createSidebarQuota(registry) {
 
       for (let r = 0; r < grp.rows.length; r++) {
         const row = grp.rows[r];
-        const sev = severityForUsed(row.usedPct);
+        const sev = severityForRemaining(row.leftPct);
+        const tipAttr = row.resetFull ? ' title="' + row.resetFull.replace(/"/g, '&quot;') + '"' : '';
         html +=
-          '<div class="ag-sq-row">' +
-          '<span class="ag-sq-win">' + row.win + '</span>' +
-          '<div class="ag-sq-track"><div class="ag-sq-fill" data-sev="' + sev + '" style="width:' + row.leftPct + '%"></div></div>' +
-          '<span class="ag-sq-pct">' + row.leftPct + '%</span>' +
+          '<div class="ag-sq-item"' + tipAttr + '>' +
+            '<div class="ag-sq-row">' +
+              '<span class="ag-sq-win">' + row.win + '</span>' +
+              '<div class="ag-sq-track"><div class="ag-sq-fill" data-sev="' + sev + '" style="width:' + row.leftPct + '%"></div></div>' +
+              '<span class="ag-sq-pct">' + row.leftPct + '%</span>' +
+            '</div>' +
+            (row.reset ? '<div class="ag-sq-reset">' + row.reset + '</div>' : '') +
           '</div>';
-        if (row.reset) {
-          html += '<div class="ag-sq-reset">' + row.reset + '</div>';
-        }
       }
       html += '</div>';
     }
@@ -363,10 +338,15 @@ function createSidebarQuota(registry) {
   function sync() {
     syncBrandHeader();
     syncNativeTriggerAndPopover();
+    fetchLiveQuota(false);
     syncSidebarCard();
   }
 
-  registry.setIntervalTracked(sync, 2500);
+  registry.setIntervalTracked(function () {
+    fetchLiveQuota(false);
+    syncNativeTriggerAndPopover();
+    syncSidebarCard();
+  }, 15000);
   sync();
 
   return {

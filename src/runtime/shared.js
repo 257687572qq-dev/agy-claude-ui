@@ -414,7 +414,7 @@ function pauseCompetingUiAddons(forceFullSweep) {
     const candidates = document.querySelectorAll('header button, header span, .agy-titlebar button, .agy-titlebar span, .toast-viewport [data-sonner-toast], .toast-viewport .toast');
     for (let c = 0; c < candidates.length; c++) {
       const el = candidates[c];
-      if (!el || el.closest('.agy-composer-footer')) continue;
+      if (!el || el.closest('.agy-composer-footer, [data-ag-plugin-ui="1"]')) continue;
       const txt = (el.textContent || '').trim();
       if (
         txt.indexOf('tok/s') !== -1 ||
@@ -436,10 +436,13 @@ function cleanupStaleDom() {
     '#ag-claude-home-capsule',
     '#ag-claude-home-panel',
     '#ag-claude-sidebar-quota',
+    '#ag-claude-topbar-metrics',
+    '#ag-claude-heatmap-popover',
     '#ag-claude-brand-bar',
     '#ag-claude-settings-section',
     '[data-ag-wait-overlay="1"]',
     '.ag-claude-greeting-wrap',
+    '.ag-step-zh',
   ];
   for (let i = 0; i < selectors.length; i++) {
     const nodes = document.querySelectorAll(selectors[i]);

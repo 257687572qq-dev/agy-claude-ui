@@ -5,6 +5,7 @@ import { FONT_URL_PREFIX, findWenKaiFaces, loadServeableFontBundle } from './fon
 import { readDevToolsActivePort } from './platform.mjs';
 
 export const CONFIG_BINDING_NAME = '__agClaudeUiSetConfig';
+export const TRANSLATE_BINDING_NAME = '__agClaudeUiTranslate';
 const FALLBACK_PORTS = [9333, 9222];
 
 export function isCandidateShellTarget(t) {
@@ -165,6 +166,7 @@ export function compileBootstrapExpression({
     localFontsHash: localFontsHash || '',
     i18nPayload,
     bindingName: CONFIG_BINDING_NAME,
+    translateBindingName: TRANSLATE_BINDING_NAME,
   });
 
   return `(function() {
@@ -196,6 +198,8 @@ export function compileBootstrapExpression({
         root.setAttribute('data-ag-loader', (init.config && init.config.loaderStyle) || 'spark');
         root.setAttribute('data-ag-home-mode', (init.config && init.config.homeMode) || 'minimal');
         root.setAttribute('data-ag-sidebar-quota', init.config && init.config.sidebarQuota === true ? '1' : '0');
+        root.setAttribute('data-ag-topbar-metrics', init.config && init.config.topbarMetrics === false ? '0' : '1');
+        root.setAttribute('data-ag-step-bilingual', init.config && init.config.stepBilingual === false ? '0' : '1');
         root.setAttribute('data-ag-clawd', init.config && init.config.clawdMascot === true ? '1' : '0');
         if (init.config && init.config.colorMode === 'light') {
           root.setAttribute('data-ag-preset', 'absolutely');
@@ -277,6 +281,7 @@ export function compileBootstrapExpression({
 
       window.__agClaudeUiConfig = init.config || {};
       window.__agClaudeUiBinding = init.bindingName;
+      window.__agClaudeUiTranslateBinding = init.translateBindingName;
       window.__agClaudeUiI18nPayload = init.i18nPayload;
       if (init.analyticsData) {
         window.__agClaudeSkinData = init.analyticsData;
@@ -488,6 +493,30 @@ export class CdpSession {
     });
   }
 
+  async enableTranslateBinding(onTranslateRequest) {
+    if (this.translateBindingRegistered) return;
+    this.translateBindingRegistered = true;
+    await this.send('Runtime.enable').catch(() => {});
+    await this.send('Runtime.addBinding', { name: TRANSLATE_BINDING_NAME });
+    this.on('Runtime.bindingCalled', async ({ name, payload }) => {
+      if (name !== TRANSLATE_BINDING_NAME || typeof onTranslateRequest !== 'function') return;
+      try {
+        const parsed = JSON.parse(payload);
+        const texts = Array.isArray(parsed?.texts) ? parsed.texts : [];
+        if (!texts.length) return;
+        const emitChunk = (chunk) => {
+          if (!chunk || Object.keys(chunk).length === 0 || this.closed) return;
+          const json = JSON.stringify(chunk);
+          this.evaluate(`(function(){if(typeof window.__agClaudeResolveTranslate==='function'){window.__agClaudeResolveTranslate(${json});}})()`).catch(() => {});
+        };
+        const result = await onTranslateRequest(texts, emitChunk);
+        if (result && Object.keys(result).length > 0) {
+          emitChunk(result);
+        }
+      } catch {}
+    });
+  }
+
   buildBootstrapExpression(bundle) {
     return compileBootstrapExpression(bundle);
   }
@@ -560,7 +589,8 @@ export class CdpSession {
         var attrs = [
           'data-ag-disabled', 'data-ag-preset', 'data-ag-theme', 'data-ag-window-hidden',
           'data-ag-style', 'data-ag-latin', 'data-ag-cjk', 'data-ag-loader', 'data-ag-home-mode',
-          'data-ag-sidebar-quota', 'data-ag-clawd', 'data-ag-patch'
+          'data-ag-sidebar-quota', 'data-ag-topbar-metrics', 'data-ag-step-bilingual',
+          'data-ag-clawd', 'data-ag-patch'
         ];
         for (var k = 0; k < attrs.length; k++) root.removeAttribute(attrs[k]);
       }

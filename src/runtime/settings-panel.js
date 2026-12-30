@@ -15,7 +15,9 @@ function createSettingsPanel(registry) {
       if (next.cjkFont) root.setAttribute('data-ag-cjk', next.cjkFont);
       if (next.loaderStyle) root.setAttribute('data-ag-loader', next.loaderStyle);
       if (next.homeMode) root.setAttribute('data-ag-home-mode', next.homeMode);
-      root.setAttribute('data-ag-sidebar-quota', next.sidebarQuota === false ? '0' : '1');
+      root.setAttribute('data-ag-sidebar-quota', next.sidebarQuota === true ? '1' : '0');
+      root.setAttribute('data-ag-topbar-metrics', next.topbarMetrics === false ? '0' : '1');
+      root.setAttribute('data-ag-step-bilingual', next.stepBilingual === false ? '0' : '1');
       root.setAttribute('data-ag-clawd', next.clawdMascot === true ? '1' : '0');
     }
 
@@ -195,9 +197,25 @@ function createSettingsPanel(registry) {
 
     card.appendChild(
       buildRow(
-        isZh ? '侧边栏 5h / 7d 实时额度条' : 'Sidebar 5h / 7d Quota Bars',
-        isZh ? '在左下角安静显示 Gemini 与 Claude 的剩余配额与重置时间' : 'Quiet bottom-left progress bars for 5h & 7d model limits',
-        buildSwitch('sidebarQuota', cfg.sidebarQuota !== false),
+        isZh ? '顶栏实时速率与每日热力图' : 'Topbar Live Telemetry & Heatmap',
+        isZh ? '在顶栏安静显示实时 tok/s、上下文进度条，以及全部日期 Token 总计与 26 周每日热力图' : 'Quiet Claude topbar strip with live tok/s, context bar, all-time total & 26-week daily heatmap',
+        buildSwitch('topbarMetrics', cfg.topbarMetrics !== false),
+      ),
+    );
+
+    card.appendChild(
+      buildRow(
+        isZh ? '计划卡片中英双语' : 'Bilingual Step Plan',
+        isZh ? '在英文步骤后追加同款 Claude 字体中文释义（本地持久缓存、零延迟复现）' : 'Append subtle Chinese subtitles after English step titles with local persistent cache',
+        buildSwitch('stepBilingual', cfg.stepBilingual !== false),
+      ),
+    );
+
+    card.appendChild(
+      buildRow(
+        isZh ? '侧边栏 5h / 7d 实时额度条' : 'Sidebar 5h / 7d Live Quota Bars',
+        isZh ? '接入实时配额池，在左下角安静显示 Gemini 与 Claude 精确剩余配额与重置倒计时' : 'Quiet bottom-left progress bars for authoritative 5h & 7d Gemini / Claude quota pools',
+        buildSwitch('sidebarQuota', cfg.sidebarQuota === true),
       ),
     );
 

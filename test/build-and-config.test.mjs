@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { build } from '../scripts/build.mjs';
+import { aggregateTokenAnalytics } from '../src/daemon/analytics.mjs';
 import { DEFAULT_CONFIG, loadConfig, normalizeConfig, saveConfig, validateConfigKeyValue } from '../src/daemon/config.mjs';
+import { cleanChineseTranslation, createStepTranslator, offlineTranslateStep, shouldTranslateStep } from '../src/daemon/step-translator.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 
@@ -12,7 +14,7 @@ test('build() produces valid dist/skin.css, dist/skin.js, and manifest.json', ()
   const manifest = build(ROOT);
   assert.equal(manifest.name, 'agy-claude-ui');
   assert.equal(manifest.styleModules.length, 10);
-  assert.equal(manifest.runtimeModules.length, 8);
+  assert.equal(manifest.runtimeModules.length, 10);
   assert.ok(manifest.cssBytes > 20_000);
   assert.ok(manifest.jsBytes > 40_000);
 
@@ -96,4 +98,76 @@ test('prose serif/list rules stay scoped to markdown roots and never leak into s
   assert.match(polishCss, /\.context-scope-mention\s*>\s*:is\(button,\s*a\)/);
   assert.match(polishCss, /\[data-testid="cascade-system-message-toolbar"\]\s*\[data-screenshot-volatile="true"\]/);
   assert.equal(/rgba\(\s*(?:20,\s*20,\s*19|31,\s*30,\s*29)/.test(polishCss), false, '09-claude-polish.css must use theme-aware tokens, not hardcoded light rgba');
+});
+
+test('step-translator skips CJK, cleans spacing, translates offline, and caches remote translations', async () => {
+  assert.equal(shouldTranslateStep('Audit codebase and design v2 architecture'), true);
+  assert.equal(shouldTranslateStep('已包含中文的步骤'), false);
+  assert.equal(shouldTranslateStep('v2'), false);
+  assert.equal(cleanChineseTranslation('审核代码库并设计v2架构。'), '审核代码库并设计 v2 架构');
+  assert.equal(cleanChineseTranslation('MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS'), '');
+
+  const offline = offlineTranslateStep('Audit codebase and run unit tests');
+  assert.match(offline, /审计代码库/);
+  assert.match(offline, /单元测试/);
+
+  const tempHome = mkdtempSync(join(tmpdir(), 'agy-step-tr-'));
+  let calls = 0;
+  try {
+    const tr = createStepTranslator({
+      homeDir: tempHome,
+      fetchImpl: async () => {
+        calls += 1;
+        return {
+          ok: true,
+          json: async () => ({ responseData: { translatedText: '审计代码库并设计v2架构' } }),
+        };
+      },
+    });
+    const first = await tr.translateBatch(['Audit codebase and design v2 architecture', '中文无需翻译']);
+    assert.equal(first['Audit codebase and design v2 architecture'], '审计代码库并设计 v2 架构');
+    assert.equal('中文无需翻译' in first, false);
+    assert.equal(calls, 1);
+
+    // Second call must hit 0ms RAM cache with zero network requests
+    const second = await tr.translateBatch(['Audit codebase and design v2 architecture']);
+    assert.equal(second['Audit codebase and design v2 architecture'], '审计代码库并设计 v2 架构');
+    assert.equal(calls, 1);
+  } finally {
+    rmSync(tempHome, { recursive: true, force: true });
+  }
+});
+
+test('analytics computes all-dates dailySummary totals, today tokens, peakDay, and per-cell breakdown', () => {
+  const now = new Date('2026-12-30T15:00:00+08:00').getTime();
+  const prevDay = new Date('2026-12-29T12:00:00+08:00').getTime();
+  const oldDay = new Date('2026-01-10T10:00:00+08:00').getTime();
+  const snap = aggregateTokenAnalytics(
+    [
+      { sessionId: 's1', tsMs: oldDay, model: 'gemini-4-neon', inputTokens: 1000, cacheReadTokens: 4000, outputTokens: 500 },
+      { sessionId: 's2', tsMs: prevDay, model: 'gemini-4-neon', inputTokens: 2000, cacheReadTokens: 8000, outputTokens: 1000 },
+      { sessionId: 's3', tsMs: now, model: 'claude-opus', inputTokens: 3000, cacheReadTokens: 2000, outputTokens: 1000 },
+    ],
+    [],
+    { now },
+  );
+  assert.equal(snap.dailySummary.allTimeTotalTokens, 22500);
+  assert.equal(snap.dailySummary.todayTokens, 6000);
+  assert.equal(snap.dailySummary.todaySteps, 1);
+  assert.equal(snap.dailySummary.allTimeActiveDays, 3);
+  assert.equal(snap.dailySummary.firstDate, '2026-01-10');
+  assert.equal(snap.dailySummary.peakDay.date, '2026-12-29');
+  assert.equal(snap.dailySummary.peakDay.tokens, 11000);
+  const todayCell = snap.heatmap.find((c) => c.date === '2026-12-30');
+  assert.equal(todayCell.tokens, 6000);
+  assert.equal(todayCell.cacheReadTokens, 2000);
+  assert.equal(todayCell.steps, 1);
+});
+
+test('config supports topbarMetrics and stepBilingual switches', () => {
+  assert.equal(DEFAULT_CONFIG.topbarMetrics, true);
+  assert.equal(DEFAULT_CONFIG.stepBilingual, true);
+  assert.equal(validateConfigKeyValue('topbarMetrics', false), true);
+  assert.equal(validateConfigKeyValue('stepBilingual', true), true);
+  assert.equal(validateConfigKeyValue('topbarMetrics', 'yes'), false);
 });

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 - 2026-12-30
+
+### Native Claude Topbar Telemetry, Authoritative Live Quotas & Bilingual Step Plan
+- **Pure Claude Topbar Telemetry Strip (`topbar-telemetry.js`, `07-quota-metrics.css`)**: Added a whisper-light inline titlebar pill (`height: 26px`, `0.5px` hairline border, flush active states, narrow-window breadcrumb guard) showing live generation speed (`tok/s` with gentle terracotta pulse while streaming), context window progress bar (`used/budget · %` with semantic terracotta/amber/crimson states), and clickable all-dates total token counter (`2.63B`) opening a native Claude Desktop popover with all-time grand total hero, today/period 4-card KPI strip, and 26-week daily usage heatmap (exact day-1 month column alignment, weekday axis, rich per-day input/cache/output/step hover breakdown).
+- **Authoritative Live Sidebar 5h / 7d Quota Bars (`sidebar-quota.js`)**: Removed inaccurate local token-count estimation and connected directly to authoritative live Gemini & Claude 5h/7d quota pools (with native popover DOM cache fallback), separated by a hairline Claude divider with compact remaining `%` and reset countdowns (`click` to refresh).
+- **Bilingual Step Plan Subtitles (`step-bilingual.js`, `step-translator.mjs`)**: React-safely appends subtle Claude-font Chinese subtitles (`12.5px` UI Sans) after English `[data-testid="step-plan-item"]` titles via a zero-port CDP `Runtime.addBinding` streaming bridge (`MAX_CONCURRENCY = 6`), persistent disk cache (`~/.agy-claude-ui/step-i18n-cache.json`, 0ms cache hits), and clean offline engineering glossary fallback.
+- **Settings & Lean Architecture**: Added live switches for `topbarMetrics` and `stepBilingual` in Settings → Appearance; adaptive polling (1.2s streaming / 12s idle / 0ms hidden) with render-key DOM diffing and `13/13` unit tests passing.
+
 ## 1.4.1 - 2026-12-30
 
 ### Step Plan Typography, Inline Reference Chips & Dark-Mode Polish

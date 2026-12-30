@@ -18,7 +18,9 @@ export const DEFAULT_CONFIG = Object.freeze({
   loaderStyle: 'spark',   // 'spark' (官方 Claude 品牌星芒) | 'quiet' (官方静默三点波浪) | 'dots' (四车道律动圆点)
   locale: 'zh-CN',        // 'zh-CN' | 'en'
   homeMode: 'minimal',    // 'minimal' (1:1 官方 Claude 纯净首页) | 'capsule' | 'expanded'
-  sidebarQuota: false,    // 默认关闭侧栏附加进度条，100% 还原官方 Claude 侧边栏
+  sidebarQuota: false,    // 侧栏左下角真实 5h / 7d 配额条（可在设置页一键开启）
+  topbarMetrics: true,    // 顶栏极简实时 tok/s、上下文进度条与全期 Token + 每日热力图
+  stepBilingual: true,    // 计划卡片英文步骤后自动追加 Claude 审美中文译文
   clawdMascot: false,     // 默认关闭像素螃蟹
   greetingName: '',       // 首页问候自定义称呼（留空自动识别原生昵称）
 });
@@ -33,7 +35,7 @@ const ALLOWED_ENUMS = {
   homeMode: new Set(['minimal', 'capsule', 'expanded']),
 };
 
-const BOOLEAN_KEYS = new Set(['enabled', 'sidebarQuota', 'clawdMascot']);
+const BOOLEAN_KEYS = new Set(['enabled', 'sidebarQuota', 'topbarMetrics', 'stepBilingual', 'clawdMascot']);
 
 export function getStateDir(homeDir = homedir()) {
   return process.env.AG_CLAUDE_UI_HOME || join(homeDir, STATE_DIR_NAME);

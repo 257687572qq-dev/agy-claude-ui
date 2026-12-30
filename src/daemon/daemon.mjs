@@ -9,6 +9,7 @@ import { getConfigPath, getPidPath, getStateDir, loadConfig, saveConfig, validat
 import { buildWenKaiFontFaceCss, findWenKaiFaces, loadLocalClaudeFontsBundle, loadServeableFontBundle } from './font-bridge.mjs';
 import { getI18nPayloadForConfig } from './i18n-builder.mjs';
 import { getDevToolsActivePortCandidates } from './platform.mjs';
+import { createStepTranslator } from './step-translator.mjs';
 import { createTokenBridge } from './token-bridge.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -192,6 +193,7 @@ export async function startWatchDaemon(opts = {}) {
   writeFileSync(pidFile, `${process.pid}\n`, 'utf8');
 
   const tokenBridge = createTokenBridge({ cacheMs: 10000 });
+  const stepTranslator = createStepTranslator({ homeDir });
   const attached = new Map(); // pageId -> CdpSession (only verified Antigravity shell windows)
   const ignoredTargets = new Set(); // non-shell local dev server pages
   let browserMonitor = null;
@@ -260,10 +262,11 @@ export async function startWatchDaemon(opts = {}) {
     attached.set(page.id, null);
     try {
       const session = await CdpSession.connect(page.webSocketDebuggerUrl, 2000);
-      // Register RAM Font Fetch server + Config Binding BEFORE first CSS evaluation -> 0% font race, single-pass attach!
+      // Register RAM Font Fetch server + Config/Translate Bindings BEFORE first CSS evaluation
       await Promise.all([
         session.enableFontIntercept({ homeDir, includeClaude: payload.config.latinFont === 'claude' }),
         session.enableConfigBinding(handleBindingConfigChange),
+        session.enableTranslateBinding((texts, emitChunk) => stepTranslator.translateStreaming(texts, emitChunk)),
       ]);
 
       if (payload.config.enabled !== false) {

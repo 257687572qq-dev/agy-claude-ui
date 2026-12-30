@@ -419,7 +419,7 @@ function pauseCompetingUiAddons(forceFullSweep) {
     const candidates = document.querySelectorAll('header button, header span, .agy-titlebar button, .agy-titlebar span, .toast-viewport [data-sonner-toast], .toast-viewport .toast');
     for (let c = 0; c < candidates.length; c++) {
       const el = candidates[c];
-      if (!el || el.closest('.agy-composer-footer')) continue;
+      if (!el || el.closest('.agy-composer-footer, [data-ag-plugin-ui="1"]')) continue;
       const txt = (el.textContent || '').trim();
       if (
         txt.indexOf('tok/s') !== -1 ||
@@ -441,10 +441,13 @@ function cleanupStaleDom() {
     '#ag-claude-home-capsule',
     '#ag-claude-home-panel',
     '#ag-claude-sidebar-quota',
+    '#ag-claude-topbar-metrics',
+    '#ag-claude-heatmap-popover',
     '#ag-claude-brand-bar',
     '#ag-claude-settings-section',
     '[data-ag-wait-overlay="1"]',
     '.ag-claude-greeting-wrap',
+    '.ag-step-zh',
   ];
   for (let i = 0; i < selectors.length; i++) {
     const nodes = document.querySelectorAll(selectors[i]);
@@ -1416,6 +1419,135 @@ function createWaitLoader(registry) {
   };
 }
 
+  // --- step-bilingual.js ---
+// step-bilingual.js — Appends subtle Claude-aesthetic zh-CN subtitles after English Step Plan items
+// React-safe: appends a trailing sibling span inside <li data-testid="step-plan-item"> without mutating React's text nodes.
+
+function createStepBilingual(registry) {
+  const CJK_RE = /[\u4e00-\u9fff]/;
+  const LATIN_WORD_RE = /[A-Za-z]{3,}/;
+  const cache = new Map();
+  const inFlight = new Set();
+
+  function isEnabled() {
+    if (!isSkinActive()) return false;
+    const root = document.documentElement;
+    if (root && root.getAttribute('data-ag-step-bilingual') === '0') return false;
+    return detectLocale() === 'zh';
+  }
+
+  function needsTranslation(text) {
+    const s = String(text || '').trim();
+    if (s.length < 3 || s.length > 260) return false;
+    if (CJK_RE.test(s)) return false;
+    return LATIN_WORD_RE.test(s);
+  }
+
+  function clearAll() {
+    const badges = document.querySelectorAll('.ag-step-zh');
+    for (let i = 0; i < badges.length; i++) badges[i].remove();
+  }
+
+  function applyItem(item, pendingBatch) {
+    const labelSpan = item.querySelector(':scope > span:nth-child(2)');
+    if (!labelSpan) return;
+    const src = (labelSpan.textContent || '').trim();
+    const existing = item.querySelector(':scope > .ag-step-zh');
+
+    if (!needsTranslation(src)) {
+      if (existing) existing.remove();
+      return;
+    }
+
+    const zh = cache.get(src);
+    if (zh) {
+      let badge = existing;
+      if (!badge) {
+        badge = markPluginEl(document.createElement('span'));
+        badge.className = 'ag-step-zh';
+        item.appendChild(badge);
+      }
+      const nextText = '· ' + zh;
+      if (badge.textContent !== nextText) {
+        badge.textContent = nextText;
+        badge.title = zh;
+        badge.setAttribute('data-ag-step-src', src);
+      }
+      return;
+    }
+
+    if (existing && existing.getAttribute('data-ag-step-src') !== src) {
+      existing.remove();
+    }
+    if (!inFlight.has(src)) {
+      pendingBatch.push(src);
+    }
+  }
+
+  function requestTranslations(texts) {
+    if (!texts.length) return;
+    const bindingName = window.__agClaudeUiTranslateBinding || '__agClaudeUiTranslate';
+    const send = window[bindingName];
+    if (typeof send !== 'function') return;
+
+    const batch = [];
+    for (let i = 0; i < texts.length; i++) {
+      const t = texts[i];
+      if (!t || inFlight.has(t) || cache.has(t)) continue;
+      inFlight.add(t);
+      batch.push(t);
+      if (batch.length >= 20) break;
+    }
+    if (!batch.length) return;
+    try {
+      send(JSON.stringify({ texts: batch }));
+    } catch {
+      for (let i = 0; i < batch.length; i++) inFlight.delete(batch[i]);
+    }
+  }
+
+  function sync() {
+    if (!isEnabled()) {
+      clearAll();
+      return;
+    }
+    const items = document.querySelectorAll('[data-testid="step-plan-item"]');
+    if (!items.length) return;
+    const pendingBatch = [];
+    for (let i = 0; i < items.length; i++) {
+      applyItem(items[i], pendingBatch);
+    }
+    if (pendingBatch.length) {
+      requestTranslations(pendingBatch);
+    }
+  }
+
+  window.__agClaudeResolveTranslate = function (resultMap) {
+    if (!resultMap || typeof resultMap !== 'object') return;
+    const keys = Object.keys(resultMap);
+    let updated = false;
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      const v = String(resultMap[k] || '').trim();
+      inFlight.delete(k);
+      if (v && CJK_RE.test(v)) {
+        cache.set(k, v);
+        updated = true;
+      }
+    }
+    if (updated) sync();
+  };
+
+  registry.onCleanup(function () {
+    clearAll();
+    try { delete window.__agClaudeResolveTranslate; } catch { window.__agClaudeResolveTranslate = undefined; }
+  });
+
+  sync();
+
+  return { sync: sync };
+}
+
   // --- home-dashboard.js ---
 // home-dashboard.js — Pure Claude 12-Point Spark Greeting + Compact Usage Capsule
 // + Esc-Closable 6-Grid & 26-Week Token Activity Heatmap Popover
@@ -1844,15 +1976,23 @@ function createHomeDashboard(registry, initialData) {
 }
 
   // --- sidebar-quota.js ---
-// sidebar-quota.js — Native 360px Context/Quota Popover Enhancer
-// + Quiet Bottom-Left Sidebar 5h / 7d Live Gemini & Claude Quota Progress Bars
+// sidebar-quota.js — Authentic Claude Brand Bar + Authoritative Live 5h / 7d Quota Bars
+// Data priority: (1) Authoritative window.contextMeterAPI.getQuota() live pools -> (2) Native quota popover DOM cache.
+// Zero fabricated local token estimates.
 
 function createSidebarQuota(registry) {
+  let liveApiGroups = null;
   let cachedDomGroups = null;
   let lastSidebarHtml = '';
+  let lastFetchTs = 0;
+  let fetchInFlight = false;
 
   const sidebarCard = markPluginEl(document.createElement('div'));
   sidebarCard.id = 'ag-claude-sidebar-quota';
+  sidebarCard.title = '点击刷新实时配额';
+  sidebarCard.addEventListener('click', function () {
+    fetchLiveQuota(true);
+  });
 
   const brandBar = markPluginEl(document.createElement('div'));
   brandBar.id = 'ag-claude-brand-bar';
@@ -1874,8 +2014,6 @@ function createSidebarQuota(registry) {
       return;
     }
 
-    // Replace the stock Antigravity 'A' SVG directly inside [data-testid="app-logo-menu-trigger"]
-    // keeping its dropdown chevron and native app menu click 100% functional
     const logoBtn = document.querySelector('[data-testid="app-logo-menu-trigger"]');
     if (logoBtn && isElementVisible(logoBtn)) {
       logoBtn.setAttribute('data-ag-claude-brand', '1');
@@ -1885,7 +2023,6 @@ function createSidebarQuota(registry) {
       return;
     }
 
-    // Fallback: top of sidebar navigation
     const navItems = document.querySelector('[data-testid="sidebar-navigation-items"]');
     const navWrap = navItems && navItems.parentElement;
     if (!navWrap || !isElementVisible(navWrap) || navWrap.getBoundingClientRect().width < 160) {
@@ -1911,6 +2048,14 @@ function createSidebarQuota(registry) {
     }
   });
 
+  function severityForRemaining(leftPct) {
+    const p = Number(leftPct);
+    if (!Number.isFinite(p)) return 'normal';
+    if (p <= 10) return 'critical';
+    if (p <= 25) return 'warning';
+    return 'normal';
+  }
+
   function severityForUsed(usedPct) {
     const p = Number(usedPct) || 0;
     if (p >= 90) return 'critical';
@@ -1918,13 +2063,41 @@ function createSidebarQuota(registry) {
     return 'normal';
   }
 
+  function formatResetLabel(resetAtMs, countdownText, resetTimeText, isZh) {
+    const ms = Number(resetAtMs);
+    if (Number.isFinite(ms) && ms > Date.now()) {
+      const diffMin = Math.max(1, Math.ceil((ms - Date.now()) / 60000));
+      if (diffMin < 24 * 60) {
+        const h = Math.floor(diffMin / 60);
+        const m = String(diffMin % 60).padStart(2, '0');
+        return isZh
+          ? (h > 0 ? h + ':' + m + ' 后重置' : diffMin + ' 分钟后重置')
+          : (h > 0 ? 'resets in ' + h + 'h ' + m + 'm' : 'resets in ' + diffMin + 'm');
+      }
+      const d = new Date(ms);
+      const daysZh = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+      const daysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return isZh
+        ? daysZh[d.getDay()] + ' ' + hh + ':' + mm + ' 重置'
+        : daysEn[d.getDay()] + ' ' + hh + ':' + mm;
+    }
+    if (countdownText) {
+      return isZh ? String(countdownText).trim() + '后重置' : 'resets in ' + String(countdownText).trim();
+    }
+    if (resetTimeText) {
+      return isZh ? String(resetTimeText).trim() + ' 重置' : 'resets ' + String(resetTimeText).trim();
+    }
+    return '';
+  }
+
   function parsePercentFromCircle(circle) {
     if (!circle) return null;
     const da = Number(circle.getAttribute('stroke-dasharray'));
     const dOff = Number(circle.getAttribute('stroke-dashoffset'));
     if (!Number.isFinite(da) || da <= 0 || !Number.isFinite(dOff)) return null;
-    const usedRatio = Math.max(0, Math.min(1, dOff / da));
-    return Math.round(usedRatio * 1000) / 10;
+    return Math.round(Math.max(0, Math.min(1, dOff / da)) * 1000) / 10;
   }
 
   function parseUsedFromLeftText(text) {
@@ -1941,9 +2114,7 @@ function createSidebarQuota(registry) {
     if (btn && isSkinActive()) {
       const label = btn.getAttribute('aria-label') || '';
       const m = /(\d+(?:\.\d+)?)\s*%/i.exec(label);
-      if (m) {
-        btn.setAttribute('data-ag-ctx-severity', severityForUsed(Number(m[1])));
-      }
+      if (m) btn.setAttribute('data-ag-ctx-severity', severityForUsed(Number(m[1])));
     }
 
     const panels = document.querySelectorAll('[data-testid="model-quota-panel"]');
@@ -1963,9 +2134,9 @@ function createSidebarQuota(registry) {
           let usedPct = parsePercentFromCircle(circle);
           if (usedPct === null) usedPct = parseUsedFromLeftText(row.textContent);
           if (usedPct === null) usedPct = 0;
-          const sev = severityForUsed(usedPct);
+          const leftPct = Math.max(0, Math.min(100, Math.round(100 - usedPct)));
           row.setAttribute('data-ag-quota-row', '1');
-          row.setAttribute('data-ag-quota-severity', sev);
+          row.setAttribute('data-ag-quota-severity', severityForUsed(usedPct));
           row.style.setProperty('--ag-quota-used', usedPct.toFixed(1).replace(/\.0$/, '') + '%');
 
           const spans = row.querySelectorAll(':scope > span');
@@ -1973,12 +2144,13 @@ function createSidebarQuota(registry) {
           const resetLabel = spans[2] ? spans[2].textContent.trim() : '';
           rowItems.push({
             win: /5|hour|小时/i.test(winLabel) ? '5h' : '7d',
-            leftPct: Math.max(0, Math.min(100, Math.round(100 - usedPct))),
-            usedPct: usedPct,
+            leftPct: leftPct,
             reset: resetLabel,
+            resetFull: resetLabel,
           });
         }
         if (rowItems.length) {
+          rowItems.sort(function (a, b) { return a.win === '5h' ? -1 : b.win === '5h' ? 1 : 0; });
           parsedSnapshot.push({ title: gTitle, rows: rowItems });
         }
       }
@@ -1986,129 +2158,65 @@ function createSidebarQuota(registry) {
     }
   }
 
-  function formatResetTime(tsMs, isZh) {
-    if (!tsMs || !Number.isFinite(Number(tsMs))) return '';
-    const diff = Number(tsMs) - Date.now();
-    if (diff <= 0) return '';
-    const mins = Math.ceil(diff / 60000);
-    if (mins < 24 * 60) {
-      const h = Math.floor(mins / 60);
-      const m = String(mins % 60).padStart(2, '0');
-      return isZh ? h + ':' + m + ' 后重置' : 'resets in ' + h + 'h ' + m + 'm';
+  function parseApiPools(res) {
+    const pools = res && res.data && res.data.snapshot && Array.isArray(res.data.snapshot.pools)
+      ? res.data.snapshot.pools
+      : null;
+    if (!pools || !pools.length) return null;
+
+    const isZh = detectLocale() === 'zh';
+    const out = [];
+    for (let i = 0; i < pools.length; i++) {
+      const pool = pools[i];
+      const key = String(pool.poolKey || pool.title || '');
+      const title = /claude|3p|gpt|anthropic/i.test(key)
+        ? 'Claude'
+        : (/gemini/i.test(key) ? 'Gemini' : String(pool.title || 'Models'));
+      const rawBuckets = Array.isArray(pool.buckets) ? pool.buckets : [];
+      const rows = [];
+      for (let b = 0; b < rawBuckets.length; b++) {
+        const bk = rawBuckets[b];
+        if (typeof bk.remainingFraction !== 'number' || !Number.isFinite(bk.remainingFraction)) continue;
+        const win = bk.windowShort === '5h' || /5h|5小时/i.test(String(bk.windowKey || bk.bucketId || '')) ? '5h' : '7d';
+        const leftPct = Math.max(0, Math.min(100, Math.round(bk.remainingFraction * 100)));
+        rows.push({
+          win: win,
+          leftPct: leftPct,
+          reset: formatResetLabel(bk.resetAtMs, bk.countdownText, bk.resetTimeText, isZh),
+          resetFull: bk.resetTimeText ? (isZh ? bk.resetTimeText + ' 重置' : 'Resets ' + bk.resetTimeText) : '',
+        });
+      }
+      if (rows.length) {
+        rows.sort(function (a, b) { return a.win === '5h' ? -1 : b.win === '5h' ? 1 : 0; });
+        out.push({ title: title, rows: rows });
+      }
     }
-    const d = new Date(Number(tsMs));
-    const daysZh = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-    const daysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mm = String(d.getMinutes()).padStart(2, '0');
-    return isZh
-      ? daysZh[d.getDay()] + ' ' + hh + ':' + mm + ' 重置'
-      : daysEn[d.getDay()] + ' ' + hh + ':' + mm;
+    return out.length ? out : null;
   }
 
-  function extractQuotasFromRedux(isZh) {
-    try {
-      const store = findAntigravityReduxStore();
-      if (!store || typeof store.getState !== 'function') return null;
-      const st = store.getState();
-      const queries = st && st.modelQuotaApi && st.modelQuotaApi.queries;
-      if (!queries || typeof queries !== 'object') return null;
+  function fetchLiveQuota(force) {
+    if (!isSidebarQuotaActive()) return;
+    if (!force && document.hidden) return;
+    const api = window.contextMeterAPI;
+    if (!api || typeof api.getQuota !== 'function') return;
+    const now = Date.now();
+    if (!force && (fetchInFlight || now - lastFetchTs < 42000)) return;
 
-      const buckets = [];
-      const visit = function (obj, depth) {
-        if (!obj || typeof obj !== 'object' || depth > 5) return;
-        if (Array.isArray(obj)) {
-          for (let i = 0; i < obj.length; i++) visit(obj[i], depth + 1);
-          return;
+    fetchInFlight = true;
+    lastFetchTs = now;
+    Promise.resolve()
+      .then(function () { return api.getQuota(); })
+      .then(function (res) {
+        fetchInFlight = false;
+        const parsed = parseApiPools(res);
+        if (parsed) {
+          liveApiGroups = parsed;
+          syncSidebarCard();
         }
-        const hasFrac =
-          typeof obj.remainingFraction === 'number' ||
-          typeof obj.remainingPercentage === 'number' ||
-          typeof obj.usedPercentage === 'number' ||
-          typeof obj.remainingPct === 'number';
-        if (hasFrac) {
-          let leftPct = 100;
-          if (typeof obj.remainingFraction === 'number') leftPct = Math.round(obj.remainingFraction * 100);
-          else if (typeof obj.remainingPercentage === 'number') leftPct = Math.round(obj.remainingPercentage);
-          else if (typeof obj.remainingPct === 'number') leftPct = Math.round(obj.remainingPct);
-          else if (typeof obj.usedPercentage === 'number') leftPct = Math.round(100 - obj.usedPercentage);
-          leftPct = Math.max(0, Math.min(100, leftPct));
-
-          const rawName = String(obj.label || obj.title || obj.modelFamily || obj.group || obj.id || obj.window || '');
-          const rawReset = obj.resetTime || obj.resetsAt || obj.resetAt || obj.nextResetTime || '';
-          const resetMs = typeof rawReset === 'number'
-            ? (rawReset < 1e11 ? rawReset * 1000 : rawReset)
-            : (rawReset ? Date.parse(String(rawReset)) : NaN);
-
-          buckets.push({
-            rawName: rawName,
-            windowSec: Number(obj.windowSeconds || obj.durationSeconds || 0),
-            leftPct: leftPct,
-            usedPct: 100 - leftPct,
-            reset: Number.isFinite(resetMs) ? formatResetTime(resetMs, isZh) : '',
-          });
-        }
-        for (const k in obj) {
-          if (k === 'originalArgs' || k === 'endpointName') continue;
-          visit(obj[k], depth + 1);
-        }
-      };
-
-      const qKeys = Object.keys(queries);
-      for (let i = 0; i < qKeys.length; i++) {
-        const q = queries[qKeys[i]];
-        if (q && q.data) visit(q.data, 0);
-      }
-      if (!buckets.length) return null;
-
-      const geminiRows = [];
-      const claudeRows = [];
-      for (let b = 0; b < buckets.length; b++) {
-        const item = buckets[b];
-        const is5h = item.windowSec === 18000 || /5\s*h|5-hour|five/i.test(item.rawName);
-        const win = is5h ? '5h' : '7d';
-        if (/claude|anthropic|third|gpt/i.test(item.rawName)) {
-          if (!claudeRows.some(function (r) { return r.win === win; })) claudeRows.push({ win: win, leftPct: item.leftPct, usedPct: item.usedPct, reset: item.reset });
-        } else {
-          if (!geminiRows.some(function (r) { return r.win === win; })) geminiRows.push({ win: win, leftPct: item.leftPct, usedPct: item.usedPct, reset: item.reset });
-        }
-      }
-
-      const out = [];
-      if (geminiRows.length) out.push({ title: 'Gemini', rows: geminiRows });
-      if (claudeRows.length) out.push({ title: 'Claude', rows: claudeRows });
-      return out.length ? out : null;
-    } catch {
-      return null;
-    }
-  }
-
-  function buildLocalFallbackGroups(isZh) {
-    const d = window.__agClaudeSkinData;
-    const ul = d && d.usageLimits;
-    if (!ul || !ul.fiveHour || !ul.weeklyAll) return null;
-
-    const fhLeft = Math.max(0, Math.min(100, Math.round(100 - (Number(ul.fiveHour.pct) || 0))));
-    const wkLeft = Math.max(0, Math.min(100, Math.round(100 - (Number(ul.weeklyAll.pct) || 0))));
-    return [
-      {
-        title: isZh ? '本机额度估算' : 'Local Quota Est.',
-        rows: [
-          {
-            win: '5h',
-            leftPct: fhLeft,
-            usedPct: 100 - fhLeft,
-            reset: formatResetTime(ul.fiveHour.resetsAtMs, isZh),
-          },
-          {
-            win: '7d',
-            leftPct: wkLeft,
-            usedPct: 100 - wkLeft,
-            reset: formatResetTime(ul.weeklyAll.resetsAtMs, isZh),
-          },
-        ],
-      },
-    ];
+      })
+      .catch(function () {
+        fetchInFlight = false;
+      });
   }
 
   function findSidebarMountTarget() {
@@ -2127,8 +2235,7 @@ function createSidebarQuota(registry) {
       document.querySelector('.agy-sidebar') ||
       document.querySelector('aside');
     if (!sidebar || !isElementVisible(sidebar)) return null;
-    const rect = sidebar.getBoundingClientRect();
-    if (rect.width < 175) return null;
+    if (sidebar.getBoundingClientRect().width < 175) return null;
 
     const buttons = sidebar.querySelectorAll('button, a');
     for (let i = buttons.length - 1; i >= 0; i--) {
@@ -2157,8 +2264,7 @@ function createSidebarQuota(registry) {
       return;
     }
 
-    const isZh = detectLocale() === 'zh';
-    const groups = extractQuotasFromRedux(isZh) || cachedDomGroups || buildLocalFallbackGroups(isZh);
+    const groups = liveApiGroups || cachedDomGroups;
     if (!groups || !groups.length) {
       if (sidebarCard.isConnected) sidebarCard.remove();
       return;
@@ -2178,16 +2284,17 @@ function createSidebarQuota(registry) {
 
       for (let r = 0; r < grp.rows.length; r++) {
         const row = grp.rows[r];
-        const sev = severityForUsed(row.usedPct);
+        const sev = severityForRemaining(row.leftPct);
+        const tipAttr = row.resetFull ? ' title="' + row.resetFull.replace(/"/g, '&quot;') + '"' : '';
         html +=
-          '<div class="ag-sq-row">' +
-          '<span class="ag-sq-win">' + row.win + '</span>' +
-          '<div class="ag-sq-track"><div class="ag-sq-fill" data-sev="' + sev + '" style="width:' + row.leftPct + '%"></div></div>' +
-          '<span class="ag-sq-pct">' + row.leftPct + '%</span>' +
+          '<div class="ag-sq-item"' + tipAttr + '>' +
+            '<div class="ag-sq-row">' +
+              '<span class="ag-sq-win">' + row.win + '</span>' +
+              '<div class="ag-sq-track"><div class="ag-sq-fill" data-sev="' + sev + '" style="width:' + row.leftPct + '%"></div></div>' +
+              '<span class="ag-sq-pct">' + row.leftPct + '%</span>' +
+            '</div>' +
+            (row.reset ? '<div class="ag-sq-reset">' + row.reset + '</div>' : '') +
           '</div>';
-        if (row.reset) {
-          html += '<div class="ag-sq-reset">' + row.reset + '</div>';
-        }
       }
       html += '</div>';
     }
@@ -2209,10 +2316,15 @@ function createSidebarQuota(registry) {
   function sync() {
     syncBrandHeader();
     syncNativeTriggerAndPopover();
+    fetchLiveQuota(false);
     syncSidebarCard();
   }
 
-  registry.setIntervalTracked(sync, 2500);
+  registry.setIntervalTracked(function () {
+    fetchLiveQuota(false);
+    syncNativeTriggerAndPopover();
+    syncSidebarCard();
+  }, 15000);
   sync();
 
   return {
@@ -2221,6 +2333,585 @@ function createSidebarQuota(registry) {
       syncSidebarCard();
     },
   };
+}
+
+  // --- topbar-telemetry.js ---
+// topbar-telemetry.js — Pure Claude Native Topbar Telemetry Strip
+// Live tok/s + Context Window Progress Bar + All-Dates Token Total & 26-Week Daily Heatmap Popover
+// Zero-jank adaptive polling (1.2s streaming / 12s idle / 0ms hidden) with render-key diffing.
+
+function createTopbarTelemetry(registry, initialData) {
+  let analyticsData = initialData || window.__agClaudeSkinData || null;
+  let activePeriod = 'all';
+  let popoverOpen = false;
+  let liveState = null; // { convId, tps, e2eTps, ttft, stepOut, used, budget, pct, cacheHit, model, streaming }
+  let lastConvId = '';
+  let lastBarKey = '';
+  let lastPopoverKey = '';
+  let pollTimer = null;
+  let scanInFlight = false;
+
+  const strip = markPluginEl(document.createElement('div'));
+  strip.id = 'ag-claude-topbar-metrics';
+  strip.innerHTML =
+    '<div class="ag-tb-item ag-tb-speed" data-streaming="0">' +
+      '<svg class="ag-tb-bolt" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M9.2 1.8L3.6 9h4.1l-0.9 5.2L12.4 7H8.3l0.9-5.2z"/>' +
+      '</svg>' +
+      '<span class="ag-tb-speed-val">— tok/s</span>' +
+    '</div>' +
+    '<span class="ag-tb-sep ag-tb-ctx-sep"></span>' +
+    '<div class="ag-tb-item ag-tb-ctx">' +
+      '<div class="ag-tb-ctx-track"><div class="ag-tb-ctx-fill" data-sev="normal" style="width:0%"></div></div>' +
+      '<span class="ag-tb-ctx-val">—</span>' +
+    '</div>' +
+    '<span class="ag-tb-sep"></span>' +
+    '<button type="button" class="ag-tb-item ag-tb-usage-btn" aria-expanded="false">' +
+      claudeSparkSvg('ag-tb-spark') +
+      '<span class="ag-tb-total-val">—</span>' +
+      '<svg class="ag-tb-caret" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M3 4.5L6 7.5L9 4.5"/>' +
+      '</svg>' +
+    '</button>';
+
+  const speedEl = strip.querySelector('.ag-tb-speed');
+  const speedValEl = strip.querySelector('.ag-tb-speed-val');
+  const ctxSepEl = strip.querySelector('.ag-tb-ctx-sep');
+  const ctxEl = strip.querySelector('.ag-tb-ctx');
+  const ctxFillEl = strip.querySelector('.ag-tb-ctx-fill');
+  const ctxValEl = strip.querySelector('.ag-tb-ctx-val');
+  const usageBtn = strip.querySelector('.ag-tb-usage-btn');
+  const totalValEl = strip.querySelector('.ag-tb-total-val');
+
+  const popover = markPluginEl(document.createElement('div'));
+  popover.id = 'ag-claude-heatmap-popover';
+  popover.className = 'ag-hidden';
+  popover.setAttribute('role', 'dialog');
+  popover.setAttribute('aria-label', 'Token Usage & Daily Heatmap');
+  document.body.appendChild(popover);
+
+  function isEnabled() {
+    if (!isSkinActive()) return false;
+    const root = document.documentElement;
+    return !(root && root.getAttribute('data-ag-topbar-metrics') === '0');
+  }
+
+  function getCurrentConvId() {
+    const m = /\/c\/([0-9a-f-]+)/i.exec(location.pathname || '');
+    return m ? m[1] : '';
+  }
+
+  function isGeneratingNow() {
+    const cancel = document.querySelector('[data-testid="input-cancel-button"]');
+    if (cancel && isElementVisible(cancel)) return true;
+    const shimmer = document.querySelector('.animate-shimmer-text');
+    return Boolean(shimmer && isElementVisible(shimmer));
+  }
+
+  function formatK(n) {
+    const v = Math.max(0, Number(n) || 0);
+    if (v >= 1e6) return (v / 1e6).toFixed(v >= 10e6 ? 1 : 2).replace(/\.0+$/, '') + 'M';
+    if (v >= 1e3) return (v / 1e3).toFixed(v >= 100e3 ? 0 : 1).replace(/\.0$/, '') + 'K';
+    return String(Math.round(v));
+  }
+
+  function severityForPct(pct) {
+    const p = Number(pct) || 0;
+    if (p >= 90) return 'critical';
+    if (p >= 75) return 'warning';
+    return 'normal';
+  }
+
+  function closePopover() {
+    if (!popoverOpen) return;
+    popoverOpen = false;
+    popover.classList.add('ag-hidden');
+    usageBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function positionPopover() {
+    if (!popoverOpen || !usageBtn.isConnected) return;
+    const r = usageBtn.getBoundingClientRect();
+    const vw = window.innerWidth || 1280;
+    const pw = Math.min(496, vw - 24);
+    const left = Math.max(12, Math.min(vw - pw - 12, r.right - pw));
+    popover.style.top = Math.round(r.bottom + 8) + 'px';
+    popover.style.left = Math.round(left) + 'px';
+  }
+
+  function formatModelDisplay(raw) {
+    const s = String(raw || '').trim();
+    if (!s || s === 'Unknown' || s === '—') return '—';
+    let clean = s
+      .replace(/^gemini-4-/i, 'Gemini ')
+      .replace(/^gemini-/i, 'Gemini ')
+      .replace(/^claude-/i, 'Claude ')
+      .replace(/-(?:high|xhigh|medium|low|tiered)$/i, '')
+      .replace(/-(?:high|xhigh|medium|low|tiered)\b/gi, '')
+      .replace(/-/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    clean = clean.replace(/\b([a-z])([a-z]*)/g, function (_, first, rest) {
+      return first.toUpperCase() + rest;
+    });
+    return clean || '—';
+  }
+
+  function buildMonthMarkers(heatmap, isZh) {
+    const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const labels = [];
+    // Snap each month label to the exact week column containing day 01 of that month
+    for (let col = 0; col < 26; col++) {
+      for (let row = 0; row < 7; row++) {
+        const cell = heatmap[col * 7 + row];
+        if (!cell || !cell.date || cell.date === '—') continue;
+        const parts = cell.date.split('-');
+        const m = Number(parts[1]) - 1;
+        const day = Number(parts[2]);
+        if (day === 1 && Number.isFinite(m) && m >= 0 && m < 12) {
+          labels.push({ col: col, text: isZh ? (m + 1) + '月' : monthsEn[m] });
+          break;
+        }
+      }
+    }
+    // Add col 0 label only if there is >= 3 columns clearance before the first day-1 marker
+    const firstCell = heatmap[0];
+    if (firstCell && firstCell.date && firstCell.date !== '—') {
+      const m0 = Number(firstCell.date.split('-')[1]) - 1;
+      if (Number.isFinite(m0) && m0 >= 0 && m0 < 12 && (!labels.length || labels[0].col >= 3)) {
+        labels.unshift({ col: 0, text: isZh ? (m0 + 1) + '月' : monthsEn[m0] });
+      }
+    }
+    return labels;
+  }
+
+  function renderPopover(force) {
+    if (!popoverOpen) return;
+    const isZh = detectLocale() === 'zh';
+    const d = analyticsData || window.__agClaudeSkinData || {};
+    const ds = d.dailySummary || {};
+    const periods = d.periods || {};
+    const p = periods[activePeriod] || periods.all || {};
+    const allP = periods.all || {};
+
+    const allTimeTotal = Math.max(0, Number(ds.allTimeTotalTokens || allP.totalTokens) || 0);
+    const periodTotal = Math.max(0, Number(p.totalTokens) || 0);
+    const todayTotal = Math.max(0, Number(ds.todayTokens) || 0);
+    const todaySteps = Math.max(0, Number(ds.todaySteps) || 0);
+    const activeDaysAll = Math.max(0, Number(ds.allTimeActiveDays || allP.activeDays) || 0);
+    const cache = Math.max(0, Number(p.cacheReadTokens) || 0);
+    const promptTotal = Math.max(0, (Number(p.inputTokens) || 0) + cache);
+    const cacheRate = promptTotal > 0 ? ((cache / promptTotal) * 100).toFixed(1).replace(/\.0$/, '') + '%' : '0%';
+    const topRec = Array.isArray(p.models) && p.models[0] ? p.models[0] : null;
+    const topModel = formatModelDisplay(p.topModel);
+    const topModelFull = p.topModel && p.topModel !== 'Unknown' ? p.topModel : topModel;
+    const topModelSub = topRec && topRec.sharePct > 0
+      ? (isZh ? '占比 ' + Math.round(topRec.sharePct) + '%' : Math.round(topRec.sharePct) + '% share')
+      : (isZh ? '最高频' : 'Primary');
+
+    const key = [activePeriod, isZh ? 'zh' : 'en', d.generatedAt || 0, allTimeTotal, todayTotal].join(':');
+    if (!force && key === lastPopoverKey) {
+      positionPopover();
+      return;
+    }
+    lastPopoverKey = key;
+
+    popover.innerHTML = '';
+
+    // 1. Hero All-Dates Grand Total Banner + Period Pills
+    const hero = document.createElement('div');
+    hero.className = 'ag-hm-hero';
+
+    const heroLeft = document.createElement('div');
+    heroLeft.className = 'ag-hm-hero-left';
+    const dateRange = ds.firstDate
+      ? (isZh ? ds.firstDate + ' 至今 · ' + activeDaysAll + ' 活跃天' : 'Since ' + ds.firstDate + ' · ' + activeDaysAll + ' active days')
+      : (isZh ? activeDaysAll + ' 活跃天' : activeDaysAll + ' active days');
+    heroLeft.innerHTML =
+      '<div class="ag-hm-hero-kicker">' +
+        claudeSparkSvg('ag-hm-hero-spark') +
+        '<span>' + (isZh ? '全部日期 Token 总计' : 'All-Time Total Tokens') + '</span>' +
+      '</div>' +
+      '<div class="ag-hm-hero-num-row">' +
+        '<span class="ag-hm-hero-num">' + formatCompactTokens(allTimeTotal) + '</span>' +
+        '<span class="ag-hm-hero-exact">' + Math.round(allTimeTotal).toLocaleString('en-US') + '</span>' +
+      '</div>' +
+      '<div class="ag-hm-hero-sub">' + dateRange + '</div>';
+    hero.appendChild(heroLeft);
+
+    const heroRight = document.createElement('div');
+    heroRight.className = 'ag-hm-controls';
+    const pills = document.createElement('div');
+    pills.className = 'ag-hm-pills';
+    const periodDefs = isZh
+      ? [['all', '全部'], ['30d', '30天'], ['7d', '7天']]
+      : [['all', 'All'], ['30d', '30d'], ['7d', '7d']];
+    for (let i = 0; i < periodDefs.length; i++) {
+      const pid = periodDefs[i][0];
+      const lbl = periodDefs[i][1];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ag-hm-pill';
+      btn.textContent = lbl;
+      if (pid === activePeriod) btn.setAttribute('data-active', '1');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        activePeriod = pid;
+        renderPopover(true);
+      });
+      pills.appendChild(btn);
+    }
+    heroRight.appendChild(pills);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'ag-hm-close';
+    closeBtn.textContent = 'Esc';
+    closeBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      closePopover();
+    });
+    heroRight.appendChild(closeBtn);
+    hero.appendChild(heroRight);
+    popover.appendChild(hero);
+
+    // 2. Compact 4-Card KPI Strip (reflects selected period + Today highlight)
+    const kpis = isZh
+      ? [
+          [activePeriod === 'all' ? '今日用量' : (activePeriod === '30d' ? '近 30 天' : '近 7 天'),
+            formatCompactTokens(activePeriod === 'all' ? todayTotal : periodTotal),
+            activePeriod === 'all' ? (todaySteps + ' 步') : ((p.activeDays || 0) + ' 活跃天')],
+          ['缓存命中', cacheRate, formatCompactTokens(cache) + ' 命中'],
+          ['会话 / 步数', String(p.sessions || 0), formatK(p.messages || 0) + ' 步'],
+          ['主力模型', topModel, topModelSub, topModelFull],
+        ]
+      : [
+          [activePeriod === 'all' ? 'Today' : (activePeriod === '30d' ? 'Last 30d' : 'Last 7d'),
+            formatCompactTokens(activePeriod === 'all' ? todayTotal : periodTotal),
+            activePeriod === 'all' ? (todaySteps + ' steps') : ((p.activeDays || 0) + 'd active')],
+          ['Cache Hit', cacheRate, formatCompactTokens(cache)],
+          ['Sessions', String(p.sessions || 0), formatK(p.messages || 0) + ' steps'],
+          ['Top Model', topModel, topModelSub, topModelFull],
+        ];
+
+    const grid4 = document.createElement('div');
+    grid4.className = 'ag-hm-grid4';
+    for (let k = 0; k < kpis.length; k++) {
+      const card = document.createElement('div');
+      card.className = 'ag-hm-stat';
+      const tipTitle = String(kpis[k][3] || kpis[k][1]).replace(/"/g, '&quot;');
+      card.innerHTML =
+        '<div class="ag-hm-stat-label">' + kpis[k][0] + '</div>' +
+        '<div class="ag-hm-stat-val" title="' + tipTitle + '">' + kpis[k][1] + '</div>' +
+        '<div class="ag-hm-stat-sub">' + (kpis[k][2] || '—') + '</div>';
+      grid4.appendChild(card);
+    }
+    popover.appendChild(grid4);
+
+    // 3. Daily Usage Heatmap (26 Weeks x 7 Days with Month & Weekday labels + rich day hover breakdown)
+    const hmData = Array.isArray(d.heatmap) && d.heatmap.length ? d.heatmap : [];
+    const hmBox = document.createElement('div');
+    hmBox.className = 'ag-hm-heatmap-box';
+
+    const hmTop = document.createElement('div');
+    hmTop.className = 'ag-hm-heatmap-top';
+    const hmTitle = document.createElement('span');
+    hmTitle.textContent = isZh ? '每日使用热力图 · 近 26 周' : 'Daily Token Heatmap · 26 Weeks';
+    const legend = document.createElement('div');
+    legend.className = 'ag-hm-legend';
+    legend.innerHTML =
+      '<span>' + (isZh ? '少' : 'Less') + '</span>' +
+      '<span class="ag-hm-swatch" data-lv="0"></span>' +
+      '<span class="ag-hm-swatch" data-lv="1"></span>' +
+      '<span class="ag-hm-swatch" data-lv="2"></span>' +
+      '<span class="ag-hm-swatch" data-lv="3"></span>' +
+      '<span class="ag-hm-swatch" data-lv="4"></span>' +
+      '<span>' + (isZh ? '多' : 'More') + '</span>';
+    hmTop.appendChild(hmTitle);
+    hmTop.appendChild(legend);
+    hmBox.appendChild(hmTop);
+
+    // Month axis row
+    const monthLabels = buildMonthMarkers(hmData, isZh);
+    if (monthLabels.length) {
+      const monthRow = document.createElement('div');
+      monthRow.className = 'ag-hm-months';
+      for (let m = 0; m < monthLabels.length; m++) {
+        const sp = document.createElement('span');
+        sp.className = 'ag-hm-month-lbl';
+        sp.style.gridColumnStart = String(monthLabels[m].col + 1);
+        sp.textContent = monthLabels[m].text;
+        monthRow.appendChild(sp);
+      }
+      hmBox.appendChild(monthRow);
+    }
+
+    const hmBody = document.createElement('div');
+    hmBody.className = 'ag-hm-body';
+
+    const wdCol = document.createElement('div');
+    wdCol.className = 'ag-hm-weekdays';
+    wdCol.innerHTML = isZh
+      ? '<span></span><span>一</span><span></span><span>三</span><span></span><span>五</span><span></span>'
+      : '<span></span><span>M</span><span></span><span>W</span><span></span><span>F</span><span></span>';
+    hmBody.appendChild(wdCol);
+
+    const cellsWrap = document.createElement('div');
+    cellsWrap.className = 'ag-hm-cells';
+
+    const foot = document.createElement('div');
+    foot.className = 'ag-hm-foot';
+    const peakText = ds.peakDay && ds.peakDay.tokens > 0
+      ? (isZh
+        ? '峰值日 ' + ds.peakDay.date + ' · ' + formatCompactTokens(ds.peakDay.tokens)
+        : 'Peak ' + ds.peakDay.date + ' · ' + formatCompactTokens(ds.peakDay.tokens))
+      : '';
+    const bookText = isZh ? (p.bookZh && p.bookZh.text) : (p.bookEn && p.bookEn.text);
+    const defaultFoot = peakText || bookText || (isZh ? '悬停任意方格查看当日用量' : 'Hover any day to inspect tokens');
+    const footLeft = document.createElement('span');
+    footLeft.className = 'ag-hm-foot-main';
+    footLeft.textContent = defaultFoot;
+    foot.appendChild(footLeft);
+
+    for (let c = 0; c < hmData.length; c++) {
+      const item = hmData[c];
+      const cell = document.createElement('div');
+      cell.className = 'ag-hm-cell';
+      const lv = Math.max(0, Math.min(4, Number(item.level) || 0));
+      if (lv > 0) cell.setAttribute('data-lv', String(lv));
+      if (item.date && item.date === ds.todayDate) cell.setAttribute('data-today', '1');
+      if (item.date && item.date !== '—') {
+        const tokStr = formatCompactTokens(item.tokens || 0);
+        const detail = item.tokens > 0
+          ? (isZh
+            ? item.date + ' · ' + tokStr + '（输入 ' + formatK(item.inputTokens || 0) + ' · 缓存 ' + formatK(item.cacheReadTokens || 0) + ' · 输出 ' + formatK(item.outputTokens || 0) + ' · ' + (item.steps || 0) + ' 步）'
+            : item.date + ' · ' + tokStr + ' (in ' + formatK(item.inputTokens || 0) + ' · cache ' + formatK(item.cacheReadTokens || 0) + ' · out ' + formatK(item.outputTokens || 0) + ')')
+          : (isZh ? item.date + ' · 无使用记录' : item.date + ' · 0 tokens');
+        cell.title = detail;
+        cell.addEventListener('mouseenter', function () {
+          footLeft.textContent = detail;
+        });
+        cell.addEventListener('mouseleave', function () {
+          footLeft.textContent = defaultFoot;
+        });
+      }
+      cellsWrap.appendChild(cell);
+    }
+
+    hmBody.appendChild(cellsWrap);
+    hmBox.appendChild(hmBody);
+    hmBox.appendChild(foot);
+    popover.appendChild(hmBox);
+
+    positionPopover();
+  }
+
+  function renderStrip() {
+    if (!isEnabled()) {
+      if (strip.isConnected) strip.remove();
+      closePopover();
+      return;
+    }
+
+    const toolbar = document.querySelector('[data-testid="pane-titlebar-toolbar"]');
+    const titlebar = toolbar && toolbar.parentElement;
+    if (!toolbar || !titlebar || !isElementVisible(titlebar)) {
+      if (strip.isConnected) strip.remove();
+      closePopover();
+      return;
+    }
+    const barW = titlebar.getBoundingClientRect().width;
+    if (barW < 580) {
+      if (strip.isConnected) strip.remove();
+      closePopover();
+      return;
+    }
+
+    const convId = getCurrentConvId();
+    const streaming = isGeneratingNow();
+    const d = analyticsData || window.__agClaudeSkinData || {};
+    const allTotal = Math.max(
+      0,
+      Number((d.dailySummary && d.dailySummary.allTimeTotalTokens) || (d.periods && d.periods.all && d.periods.all.totalTokens)) || 0,
+    );
+
+    // Fallback context info from own local SQLite session snapshot if live API unavailable
+    let used = liveState && liveState.convId === convId ? liveState.used : null;
+    let budget = liveState && liveState.convId === convId ? liveState.budget : null;
+    let pct = liveState && liveState.convId === convId ? liveState.pct : null;
+    let cacheHit = liveState && liveState.convId === convId ? liveState.cacheHit : null;
+    let model = liveState && liveState.convId === convId ? liveState.model : '';
+    let tps = liveState && liveState.convId === convId ? liveState.tps : null;
+    let e2eTps = liveState && liveState.convId === convId ? liveState.e2eTps : null;
+    let ttft = liveState && liveState.convId === convId ? liveState.ttft : null;
+    let stepOut = liveState && liveState.convId === convId ? liveState.stepOut : null;
+
+    if (convId && (used === null || budget === null) && d.sessionsById && d.sessionsById[convId]) {
+      const s = d.sessionsById[convId];
+      used = Number(s.contextTokens) || 0;
+      budget = Number(s.contextWindow) || 200000;
+      pct = Number(s.contextPct) || (budget > 0 ? (used / budget) * 100 : 0);
+      cacheHit = Number.isFinite(s.lastCacheHitRate) ? Math.round(s.lastCacheHitRate * 1000) / 10 : null;
+      model = s.model || '';
+    }
+
+    const hasCtx = Boolean(convId && budget && budget > 0);
+    const speedTxt = Number.isFinite(tps) && tps > 0
+      ? (tps >= 100 ? Math.round(tps) : tps.toFixed(1)) + ' tok/s'
+      : '— tok/s';
+    const pctClamped = hasCtx ? Math.max(0, Math.min(100, Number(pct) || 0)) : 0;
+    const ctxTxt = hasCtx
+      ? formatK(used) + '/' + formatK(budget) + ' · ' + (pctClamped >= 10 ? Math.round(pctClamped) : pctClamped.toFixed(1).replace(/\.0$/, '')) + '%'
+      : '';
+    const totalTxt = allTotal > 0 ? formatCompactTokens(allTotal) : '—';
+    const compactMode = barW < 840 ? '1' : '0';
+
+    const renderKey = [streaming ? 1 : 0, speedTxt, hasCtx ? 1 : 0, ctxTxt, totalTxt, compactMode].join('|');
+    if (renderKey !== lastBarKey) {
+      lastBarKey = renderKey;
+      strip.setAttribute('data-compact', compactMode);
+      speedEl.setAttribute('data-streaming', streaming ? '1' : '0');
+      speedValEl.textContent = speedTxt;
+
+      const isZh = detectLocale() === 'zh';
+      const speedTips = [];
+      if (Number.isFinite(tps) && tps > 0) speedTips.push((isZh ? '流式输出 ' : 'Stream ') + tps.toFixed(1) + ' tok/s');
+      if (Number.isFinite(e2eTps) && e2eTps > 0) speedTips.push((isZh ? '端到端 ' : 'E2E ') + e2eTps.toFixed(1) + ' tok/s');
+      if (Number.isFinite(ttft) && ttft > 0) speedTips.push('TTFT ' + ttft.toFixed(1) + 's');
+      if (Number.isFinite(stepOut) && stepOut > 0) speedTips.push((isZh ? '输出 ' : 'Out ') + stepOut + ' tok');
+      speedEl.title = speedTips.length ? speedTips.join(' · ') : (isZh ? '实时生成速度 (tok/s)' : 'Live generation speed');
+
+      ctxSepEl.style.display = hasCtx ? '' : 'none';
+      ctxEl.style.display = hasCtx ? '' : 'none';
+      if (hasCtx) {
+        ctxFillEl.style.width = pctClamped.toFixed(1) + '%';
+        ctxFillEl.setAttribute('data-sev', severityForPct(pctClamped));
+        ctxValEl.textContent = ctxTxt;
+        const ctxTips = [
+          (isZh ? '上下文 ' : 'Context ') + Math.round(used).toLocaleString('en-US') + ' / ' + Math.round(budget).toLocaleString('en-US') + ' (' + pctClamped.toFixed(1) + '%)',
+        ];
+        if (Number.isFinite(cacheHit)) ctxTips.push((isZh ? '缓存命中 ' : 'Cache ') + cacheHit + '%');
+        if (model) ctxTips.push(model);
+        ctxEl.title = ctxTips.join(' · ');
+      }
+
+      totalValEl.textContent = totalTxt;
+      usageBtn.title = isZh
+        ? '全部日期总计 ' + Math.round(allTotal).toLocaleString('en-US') + ' Token · 点击查看每日使用热力图'
+        : 'All-time ' + Math.round(allTotal).toLocaleString('en-US') + ' tokens · Click for daily heatmap';
+    }
+
+    if (strip.parentElement !== titlebar || strip.nextElementSibling !== toolbar) {
+      titlebar.insertBefore(strip, toolbar);
+    }
+    if (popoverOpen) positionPopover();
+  }
+
+  function pollLiveMetrics() {
+    if (!isEnabled() || document.hidden) return;
+    const convId = getCurrentConvId();
+    const api = window.contextMeterAPI;
+    if (!convId || !api || typeof api.scan !== 'function') {
+      renderStrip();
+      return;
+    }
+    if (scanInFlight) return;
+    scanInFlight = true;
+
+    Promise.resolve()
+      .then(function () { return api.scan(convId); })
+      .then(function (res) {
+        scanInFlight = false;
+        const latest = res && res.data && res.data.latest;
+        if (!latest) return;
+        const sp = latest.speed || {};
+        const displayTps = Number(sp.displayTps || sp.streamingTps || sp.streamSpeed || sp.tps || 0);
+        liveState = {
+          convId: convId,
+          tps: displayTps > 0 ? displayTps : null,
+          e2eTps: Number(sp.tps) > 0 ? Number(sp.tps) : null,
+          ttft: Number(sp.ttft) > 0 ? Number(sp.ttft) : null,
+          stepOut: Number(sp.outputTokens || latest.output) || 0,
+          used: Number(latest.used || latest.actual || 0),
+          budget: Number(latest.budget || 0),
+          pct: Number(latest.percent) || 0,
+          cacheHit: Number.isFinite(Number(latest.cacheHitRate)) ? Number(latest.cacheHitRate) : null,
+          model: String(latest.model || ''),
+        };
+        renderStrip();
+      })
+      .catch(function () {
+        scanInFlight = false;
+      });
+  }
+
+  function schedulePoll() {
+    if (pollTimer) {
+      clearTimeout(pollTimer);
+      pollTimer = null;
+    }
+    if (!isEnabled() || document.hidden) return;
+    const delay = isGeneratingNow() ? 1200 : 12000;
+    pollTimer = registry.setTimeoutTracked(function () {
+      pollTimer = null;
+      pollLiveMetrics();
+      schedulePoll();
+    }, delay);
+  }
+
+  usageBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    popoverOpen = !popoverOpen;
+    usageBtn.setAttribute('aria-expanded', popoverOpen ? 'true' : 'false');
+    if (popoverOpen) {
+      popover.classList.remove('ag-hidden');
+      renderPopover(true);
+    } else {
+      popover.classList.add('ag-hidden');
+    }
+  });
+
+  registry.addListener(document, 'click', function (e) {
+    if (!popoverOpen) return;
+    if (popover.contains(e.target) || usageBtn.contains(e.target)) return;
+    closePopover();
+  });
+
+  registry.addListener(document, 'keydown', function (e) {
+    if (e.key === 'Escape' && popoverOpen) closePopover();
+  });
+
+  registry.addListener(window, 'resize', function () {
+    renderStrip();
+    if (popoverOpen) positionPopover();
+  });
+
+  registry.onCleanup(function () {
+    if (pollTimer) clearTimeout(pollTimer);
+    strip.remove();
+    popover.remove();
+  });
+
+  function sync() {
+    const convId = getCurrentConvId();
+    const convChanged = convId !== lastConvId;
+    lastConvId = convId;
+    renderStrip();
+    if (convChanged || !liveState) {
+      pollLiveMetrics();
+    }
+    schedulePoll();
+  }
+
+  function setData(nextData) {
+    analyticsData = nextData;
+    renderStrip();
+    if (popoverOpen) renderPopover(true);
+  }
+
+  sync();
+
+  return { sync: sync, setData: setData };
 }
 
   // --- clawd-mascot.js ---
@@ -3086,7 +3777,9 @@ function createSettingsPanel(registry) {
       if (next.cjkFont) root.setAttribute('data-ag-cjk', next.cjkFont);
       if (next.loaderStyle) root.setAttribute('data-ag-loader', next.loaderStyle);
       if (next.homeMode) root.setAttribute('data-ag-home-mode', next.homeMode);
-      root.setAttribute('data-ag-sidebar-quota', next.sidebarQuota === false ? '0' : '1');
+      root.setAttribute('data-ag-sidebar-quota', next.sidebarQuota === true ? '1' : '0');
+      root.setAttribute('data-ag-topbar-metrics', next.topbarMetrics === false ? '0' : '1');
+      root.setAttribute('data-ag-step-bilingual', next.stepBilingual === false ? '0' : '1');
       root.setAttribute('data-ag-clawd', next.clawdMascot === true ? '1' : '0');
     }
 
@@ -3266,9 +3959,25 @@ function createSettingsPanel(registry) {
 
     card.appendChild(
       buildRow(
-        isZh ? '侧边栏 5h / 7d 实时额度条' : 'Sidebar 5h / 7d Quota Bars',
-        isZh ? '在左下角安静显示 Gemini 与 Claude 的剩余配额与重置时间' : 'Quiet bottom-left progress bars for 5h & 7d model limits',
-        buildSwitch('sidebarQuota', cfg.sidebarQuota !== false),
+        isZh ? '顶栏实时速率与每日热力图' : 'Topbar Live Telemetry & Heatmap',
+        isZh ? '在顶栏安静显示实时 tok/s、上下文进度条，以及全部日期 Token 总计与 26 周每日热力图' : 'Quiet Claude topbar strip with live tok/s, context bar, all-time total & 26-week daily heatmap',
+        buildSwitch('topbarMetrics', cfg.topbarMetrics !== false),
+      ),
+    );
+
+    card.appendChild(
+      buildRow(
+        isZh ? '计划卡片中英双语' : 'Bilingual Step Plan',
+        isZh ? '在英文步骤后追加同款 Claude 字体中文释义（本地持久缓存、零延迟复现）' : 'Append subtle Chinese subtitles after English step titles with local persistent cache',
+        buildSwitch('stepBilingual', cfg.stepBilingual !== false),
+      ),
+    );
+
+    card.appendChild(
+      buildRow(
+        isZh ? '侧边栏 5h / 7d 实时额度条' : 'Sidebar 5h / 7d Live Quota Bars',
+        isZh ? '接入实时配额池，在左下角安静显示 Gemini 与 Claude 精确剩余配额与重置倒计时' : 'Quiet bottom-left progress bars for authoritative 5h & 7d Gemini / Claude quota pools',
+        buildSwitch('sidebarQuota', cfg.sidebarQuota === true),
       ),
     );
 
@@ -3327,8 +4036,10 @@ function createSettingsPanel(registry) {
   const initialData = window.__agClaudeSkinData || null;
   const i18n = safeRun('createI18nRuntime', function () { return createI18nRuntime(registry); }) || null;
   const waitLoader = safeRun('createWaitLoader', function () { return createWaitLoader(registry); }) || null;
+  const stepBilingual = safeRun('createStepBilingual', function () { return createStepBilingual(registry); }) || null;
   const dashboard = safeRun('createHomeDashboard', function () { return createHomeDashboard(registry, initialData); }) || null;
   const sidebarQuota = safeRun('createSidebarQuota', function () { return createSidebarQuota(registry); }) || null;
+  const topbarTelemetry = safeRun('createTopbarTelemetry', function () { return createTopbarTelemetry(registry, initialData); }) || null;
   const clawd = safeRun('createClawdMascot', function () { return createClawdMascot(registry); }) || null;
   const settingsPanel = safeRun('createSettingsPanel', function () { return createSettingsPanel(registry); }) || null;
 
@@ -3339,8 +4050,10 @@ function createSettingsPanel(registry) {
     safeRun('syncNativeFrame0Theme', syncNativeFrame0Theme);
     if (i18n && i18n.sync) safeRun('i18n.sync', i18n.sync);
     if (waitLoader && waitLoader.sync) safeRun('waitLoader.sync', waitLoader.sync);
+    if (stepBilingual && stepBilingual.sync) safeRun('stepBilingual.sync', stepBilingual.sync);
     if (dashboard && dashboard.sync) safeRun('dashboard.sync', dashboard.sync);
     if (sidebarQuota && sidebarQuota.sync) safeRun('sidebarQuota.sync', sidebarQuota.sync);
+    if (topbarTelemetry && topbarTelemetry.sync) safeRun('topbarTelemetry.sync', topbarTelemetry.sync);
     if (clawd && clawd.sync) safeRun('clawd.sync', clawd.sync);
     if (settingsPanel && settingsPanel.sync) safeRun('settingsPanel.sync', settingsPanel.sync);
   }
@@ -3349,6 +4062,7 @@ function createSettingsPanel(registry) {
     window.__agClaudeSkinData = payload;
     if (dashboard && dashboard.setData) safeRun('dashboard.setData', function () { dashboard.setData(payload); });
     if (sidebarQuota && sidebarQuota.setData) safeRun('sidebarQuota.setData', function () { sidebarQuota.setData(payload); });
+    if (topbarTelemetry && topbarTelemetry.setData) safeRun('topbarTelemetry.setData', function () { topbarTelemetry.setData(payload); });
   }
 
   function cleanup() {
@@ -3360,7 +4074,7 @@ function createSettingsPanel(registry) {
   }
 
   window.__agClaudeSkin = {
-    version: '1.4.0',
+    version: '1.5.0',
     generation: generation,
     sync: syncAll,
     setData: setData,
@@ -3403,10 +4117,18 @@ function createSettingsPanel(registry) {
     }, waitMs);
   }
 
+  function nodeHasStepPlan(node) {
+    if (!node || node.nodeType !== 1) return false;
+    const tid = node.getAttribute && node.getAttribute('data-testid');
+    if (tid === 'step-plan' || tid === 'step-plan-item') return true;
+    return Boolean(node.querySelector && node.querySelector('[data-testid="step-plan-item"]'));
+  }
+
   if (typeof MutationObserver !== 'undefined') {
     const mo = new MutationObserver(function (mutations) {
       let needFullSync = false;
       let needWaitSync = false;
+      let needStepSync = false;
 
       for (let i = 0; i < mutations.length; i++) {
         const m = mutations[i];
@@ -3419,8 +4141,12 @@ function createSettingsPanel(registry) {
         }
         // Fast filter: ignore high-frequency token streaming inside prose/editor/terminal subtrees
         if (m.type === 'childList' && el.closest(STREAMING_ZONE_SEL)) {
+          if (el.closest('[data-testid="step-plan"]')) {
+            needStepSync = true;
+          }
           for (let a = 0; a < m.addedNodes.length; a++) {
-            if (nodeHasShimmer(m.addedNodes[a])) { needWaitSync = true; break; }
+            if (!needWaitSync && nodeHasShimmer(m.addedNodes[a])) needWaitSync = true;
+            if (!needStepSync && nodeHasStepPlan(m.addedNodes[a])) needStepSync = true;
           }
           if (!needWaitSync) {
             for (let r = 0; r < m.removedNodes.length; r++) {
@@ -3435,8 +4161,13 @@ function createSettingsPanel(registry) {
 
       if (needFullSync) {
         scheduleSync();
-      } else if (needWaitSync && waitLoader && waitLoader.sync) {
-        safeRun('waitLoader.sync', waitLoader.sync);
+      } else {
+        if (needWaitSync && waitLoader && waitLoader.sync) {
+          safeRun('waitLoader.sync', waitLoader.sync);
+        }
+        if (needStepSync && stepBilingual && stepBilingual.sync) {
+          safeRun('stepBilingual.sync', stepBilingual.sync);
+        }
       }
     });
     mo.observe(document.documentElement, {
@@ -3445,7 +4176,8 @@ function createSettingsPanel(registry) {
       attributes: true,
       attributeFilter: [
         'class', 'style', 'data-ag-preset', 'data-ag-disabled', 'data-ag-theme',
-        'data-ag-style', 'data-ag-home-mode', 'data-ag-sidebar-quota', 'data-ag-clawd',
+        'data-ag-style', 'data-ag-home-mode', 'data-ag-sidebar-quota',
+        'data-ag-topbar-metrics', 'data-ag-step-bilingual', 'data-ag-clawd',
         'data-theme', 'aria-modal',
       ],
     });

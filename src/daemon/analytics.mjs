@@ -257,18 +257,29 @@ function summarizePeriod(events, sessions, startMs, nowMs) {
 }
 
 export function buildHeatmap26Weeks(events, sessions, nowMs = Date.now()) {
-  const dailyTotals = new Map();
+  const dailyDetail = new Map();
+  const addDay = (date, input, cache, output, steps) => {
+    let rec = dailyDetail.get(date);
+    if (!rec) {
+      rec = { total: 0, input: 0, cacheRead: 0, output: 0, steps: 0 };
+      dailyDetail.set(date, rec);
+    }
+    rec.input += input;
+    rec.cacheRead += cache;
+    rec.output += output;
+    rec.total += input + cache + output;
+    rec.steps += steps;
+  };
+
   for (const ev of events) {
     if (ev.tsMs <= 0) continue;
-    const key = toLocalDateKey(ev.tsMs);
-    const total = ev.inputTokens + ev.cacheReadTokens + ev.outputTokens;
-    dailyTotals.set(key, (dailyTotals.get(key) || 0) + total);
+    addDay(toLocalDateKey(ev.tsMs), ev.inputTokens, ev.cacheReadTokens, ev.outputTokens, 1);
   }
   if (events.length === 0) {
     for (const s of sessions) {
       if (s.lastTsMs <= 0) continue;
-      const key = toLocalDateKey(s.lastTsMs);
-      dailyTotals.set(key, (dailyTotals.get(key) || 0) + Math.max(0, Number(s.totalTokens) || 0));
+      const tot = Math.max(0, Number(s.totalTokens) || 0);
+      addDay(toLocalDateKey(s.lastTsMs), tot, 0, 0, Math.max(1, Number(s.messageCount) || 0));
     }
   }
 
@@ -288,9 +299,22 @@ export function buildHeatmap26Weeks(events, sessions, nowMs = Date.now()) {
       const d = new Date(startSunday);
       d.setDate(startSunday.getDate() + col * 7 + row);
       const date = toLocalDateKey(d.getTime());
-      const tokens = d.getTime() > today.getTime() ? 0 : (dailyTotals.get(date) || 0);
+      const isFuture = d.getTime() > today.getTime();
+      const rec = isFuture ? null : dailyDetail.get(date);
+      const tokens = rec ? rec.total : 0;
       if (tokens > 0) nonZero.push(tokens);
-      cells.push({ date, col, row, dayOfWeek: row, tokens, level: 0 });
+      cells.push({
+        date,
+        col,
+        row,
+        dayOfWeek: row,
+        tokens,
+        inputTokens: rec ? rec.input : 0,
+        cacheReadTokens: rec ? rec.cacheRead : 0,
+        outputTokens: rec ? rec.output : 0,
+        steps: rec ? rec.steps : 0,
+        level: 0,
+      });
     }
   }
 
@@ -309,6 +333,79 @@ export function buildHeatmap26Weeks(events, sessions, nowMs = Date.now()) {
   }
 
   return cells;
+}
+
+export function buildDailySummary(events, sessions, heatmap, nowMs = Date.now()) {
+  const byDay = new Map();
+  for (const ev of events || []) {
+    if (ev.tsMs <= 0) continue;
+    const key = toLocalDateKey(ev.tsMs);
+    let rec = byDay.get(key);
+    if (!rec) {
+      rec = { date: key, tokens: 0, inputTokens: 0, cacheReadTokens: 0, outputTokens: 0, steps: 0 };
+      byDay.set(key, rec);
+    }
+    rec.inputTokens += ev.inputTokens;
+    rec.cacheReadTokens += ev.cacheReadTokens;
+    rec.outputTokens += ev.outputTokens;
+    rec.tokens += ev.inputTokens + ev.cacheReadTokens + ev.outputTokens;
+    rec.steps += 1;
+  }
+  if ((events || []).length === 0) {
+    for (const s of sessions || []) {
+      if (s.lastTsMs <= 0) continue;
+      const key = toLocalDateKey(s.lastTsMs);
+      let rec = byDay.get(key);
+      if (!rec) {
+        rec = { date: key, tokens: 0, inputTokens: 0, cacheReadTokens: 0, outputTokens: 0, steps: 0 };
+        byDay.set(key, rec);
+      }
+      const tot = Math.max(0, Number(s.totalTokens) || 0);
+      rec.inputTokens += tot;
+      rec.tokens += tot;
+      rec.steps += Math.max(0, Number(s.messageCount) || 0);
+    }
+  }
+
+  const sortedDates = [...byDay.keys()].sort();
+  const todayDate = toLocalDateKey(nowMs);
+  const todayRec = byDay.get(todayDate) || {
+    date: todayDate,
+    tokens: 0,
+    inputTokens: 0,
+    cacheReadTokens: 0,
+    outputTokens: 0,
+    steps: 0,
+  };
+
+  let allTimeTotalTokens = 0;
+  let peakDay = null;
+  for (const rec of byDay.values()) {
+    allTimeTotalTokens += rec.tokens;
+    if (!peakDay || rec.tokens > peakDay.tokens) {
+      peakDay = { date: rec.date, tokens: rec.tokens, steps: rec.steps };
+    }
+  }
+
+  let heatmapTotalTokens = 0;
+  for (const cell of heatmap || []) {
+    heatmapTotalTokens += cell.tokens || 0;
+  }
+
+  return {
+    todayDate,
+    todayTokens: todayRec.tokens,
+    todayInputTokens: todayRec.inputTokens,
+    todayCacheReadTokens: todayRec.cacheReadTokens,
+    todayOutputTokens: todayRec.outputTokens,
+    todaySteps: todayRec.steps,
+    allTimeTotalTokens,
+    allTimeActiveDays: sortedDates.length,
+    firstDate: sortedDates[0] || null,
+    lastDate: sortedDates[sortedDates.length - 1] || null,
+    peakDay,
+    heatmapTotalTokens,
+  };
 }
 
 export function buildDailyModels30d(events, nowMs = Date.now()) {
@@ -690,6 +787,8 @@ export function aggregateTokenAnalytics(rawEvents = [], rawSessions = [], option
   d30Start.setDate(d30Start.getDate() - 29);
 
   const sessionsById = buildSessionsById(events, sessions);
+  const heatmap = buildHeatmap26Weeks(events, sessions, nowMs);
+  const dailySummary = buildDailySummary(events, sessions, heatmap, nowMs);
 
   return {
     generatedAt: nowMs,
@@ -698,7 +797,8 @@ export function aggregateTokenAnalytics(rawEvents = [], rawSessions = [], option
       '30d': summarizePeriod(events, sessions, d30Start.getTime(), nowMs),
       '7d': summarizePeriod(events, sessions, d7Start.getTime(), nowMs),
     },
-    heatmap: buildHeatmap26Weeks(events, sessions, nowMs),
+    heatmap,
+    dailySummary,
     dailyModels30d: buildDailyModels30d(events, nowMs),
     liveSession: buildLiveSession(events, sessions, sessionsById),
     sessionsById,

@@ -65,7 +65,7 @@ function printHelp() {
   node bin/agy-claude-ui.mjs stop               停止后台守护进程
   node bin/agy-claude-ui.mjs revert             关闭自启动、停止守护并立即无痕还原原版 Antigravity 界面
   node bin/agy-claude-ui.mjs status             查看当前 CDP 连接、自启动、字体、守护 PID 与配置状态
-  node bin/agy-claude-ui.mjs set <key> <value>  修改配置项 (style, latinFont, cjkFont, locale, homeMode, sidebarQuota, clawdMascot)
+  node bin/agy-claude-ui.mjs set <key> <value>  修改配置项 (style, latinFont, cjkFont, loaderStyle, locale, homeMode, sidebarQuota, topbarMetrics, stepBilingual, clawdMascot)
   node bin/agy-claude-ui.mjs install-fonts      一键下载开源霞鹜文楷 (LXGW WenKai, SIL OFL) 至 ~/.agy-claude-ui/fonts
   node bin/agy-claude-ui.mjs install-plugin     同步首帧零闪烁原生主题包至 ~/.gemini/config/plugins/agy-claude-ui
   node bin/agy-claude-ui.mjs build              重新打包 dist/skin.css 与 dist/skin.js
@@ -216,7 +216,7 @@ async function main() {
     console.log(`CDP 通道  : ${endpoint ? `已连接端口 ${endpoint.port} (${endpoint.pages.length} 个窗口, 来源: ${endpoint.source})` : '未检测到运行中的窗口'}`);
     console.log(`内联衬线  : ${anthropicDir ? `Anthropic 官方字体 (${anthropicDir})` : inlineFonts.count > 0 ? `Source Serif 4 已内联直载 (${inlineFonts.count} 个字重) + 思源可变字体` : '系统衬线/无衬线优雅回退'}`);
     console.log(`霞鹜文楷  : ${wenkai.length ? `已就绪 (${wenkai.length} 个字重，支持 CDP 网页字体直供)` : '未安装 (可运行 npm run fonts 一键下载)'}`);
-    console.log(`当前偏好  : 风格=${cfg.style} | 正文字体=${cfg.cjkFont} | 语言=${cfg.locale} | 首页=${cfg.homeMode} | 侧栏额度=${cfg.sidebarQuota} | 像素螃蟹=${cfg.clawdMascot}`);
+    console.log(`当前偏好  : 风格=${cfg.style} | 正文字体=${cfg.cjkFont} | 语言=${cfg.locale} | 首页=${cfg.homeMode} | 顶栏指标=${cfg.topbarMetrics} | 计划双语=${cfg.stepBilingual} | 侧栏额度=${cfg.sidebarQuota} | 像素螃蟹=${cfg.clawdMascot}`);
     return;
   }
 
