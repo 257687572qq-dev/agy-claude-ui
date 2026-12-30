@@ -164,11 +164,11 @@ function createSettingsPanel(registry) {
     card.appendChild(
       buildRow(
         isZh ? '思考加载图标' : 'Thinking Loader',
-        isZh ? '官方 Claude 原版品牌星芒（默认）、官方静默三点波浪 或 四车道律动圆点' : 'Authentic Anthropic Claude Starburst (default), CDS Quiet Dots, or 4-lane Kinetic Dots',
+        isZh ? 'Claude 原生 3D 三体六态绕行（随思考/搜索/读写/代码自动切换）、官方星芒 或 静默三点' : 'Native Claude 3D Three-Body 6-State Orbit (auto-adapts to think/search/write/read/code), Claude Starburst, or Quiet Dots',
         buildSegmented(
           'loaderStyle',
-          isZh ? [['spark', 'Claude 星芒'], ['quiet', '静默三点'], ['dots', '律动圆点']] : [['spark', 'Claude Spark'], ['quiet', 'Quiet Dots'], ['dots', 'Kinetic Dots']],
-          cfg.loaderStyle || 'spark',
+          isZh ? [['dots', '原生三体六态'], ['spark', 'Claude 星芒'], ['quiet', '静默三点']] : [['dots', '3D Orbit (Native)'], ['spark', 'Claude Spark'], ['quiet', 'Quiet Dots']],
+          cfg.loaderStyle || 'dots',
         ),
       ),
     );

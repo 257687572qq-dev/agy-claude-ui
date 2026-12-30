@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.5 - 2026-12-30
+
+### Official Claude Desktop 6-State 3D Three-Body Orbit Loader (`CornerDots`)
+- **Authentic 3D Three-Body Gyroscope Ring & 6 Semantic States (`wait-loader.js`, `05-loaders.css`)**: Replaced the legacy 4-lane CSS keyframe dot loader (`-231` lines of CSS) with a continuous-time analytical SVG engine (adapted from MIT-licensed `sentacraft/corner-dots`) rendering all 6 official Claude Desktop states at native display refresh rates with real 3D perspective depth scaling & painter's order sorting:
+  - `think` (3 dots 120° apart on a pitching 3D gyroscope ring — Claude's signature three-body mutual orbit, `3.67s`)
+  - `search` (3D horizontal carousel), `write` (double-hop squash-stretch), `read` (60° star-axis swing), `code` (4-dot bowed diagonal square swaps), and `default` (depth breath)
+- **Live Semantic State Switching & Seam-Aware Hub Morphing**: Automatically infers the active state from Antigravity's status text (`正在思考` / `Compacting` → `think`, `Searching` → `search`, `Editing` → `write`, `Reading` → `read`, `Running` → `code`) and transitions smoothly via `loop → out → hub → in → loop` at symmetry seams.
+- **Default & Settings (`config.mjs`, `settings-panel.js`)**: Set `dots` (**Claude Native 3D Orbit**) as the default loader while keeping `spark` (Claude Starburst) and `quiet` (Quiet Dots) 1-click switchable in Settings; added analytical math & semantic mapping unit tests (`16/16 PASS`).
+
 ## 1.5.4 - 2026-12-30
 
 ### Duplicate Unclickable Topbar Pill Fix & Strict Lifecycle Disposal

@@ -1,6 +1,6 @@
 # Pure Claude UI for Google Antigravity (`agy-claude-ui`)
 
-[![Version](https://img.shields.io/badge/Version-v1.5.4-D97757.svg)](https://github.com/257687572qq-dev/agy-claude-ui/releases/tag/v1.5.4)
+[![Version](https://img.shields.io/badge/Version-v1.5.5-D97757.svg)](https://github.com/257687572qq-dev/agy-claude-ui/releases/tag/v1.5.5)
 [![License: MIT](https://img.shields.io/badge/License-MIT-C6613F.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.0.0-52514E.svg)](https://nodejs.org/)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-2F7D45.svg)](./package.json)
@@ -70,7 +70,7 @@
 
 2. **1:1 官方 Claude Desktop (`@ant/cds`) 全域精修**
    - **生产级官方色阶**：浅色 `#FAF9F5` 暖纸画布 / `#F5F4ED` 侧栏 / `#F0EEE6` 12px 用户气泡 / `#FFFFFF` 16px 双环输入终端 / `#C6613F` & `#D97757` 陶土橙；深色 `#262624` / `#1F1E1D` / `#30302E` 暖炭黑全套配平。
-   - **官方矢量品牌与动效**：内置 Anthropic 官方有机星芒与 `Claude` 衬线字标矢量、V5.13 9-stop 高斯钟形扫光（`mask-image` 零擦除字形），支持 `spark`（星芒）/ `dots`（极坐标四轨）/ `quiet`（静谧点阵）三档加载态。
+   - **官方矢量品牌与 Claude 原生 3D 三体六态加载动效**：内置 Anthropic 官方有机星芒与 `Claude` 衬线字标矢量、V5.13 9-stop 高斯钟形扫光（`mask-image` 零擦除字形），默认搭载 1:1 官方 Claude Desktop **3D 三体六态参数化加载动效**（思考/压缩时三点 120° 3D 倾斜陀螺环互相绕行，并随搜索/读取/写入/代码运行自动无缝中心收拢切换形态），同时支持一键切换 `spark`（星芒）与 `quiet`（静默三点）。
    - **居中放大新对话首页**：收起冗余占位留白与雪花背景（保留 Clawd 像素蟹），星芒问候语与 20px 圆角大输入框视觉居中聚焦，校准中英文逗号光学字距。
    - **全域 IDE 桥接**：完整接管 Markdown 警告卡片、Prism 语法高亮，以及内嵌 **Monaco 编辑器、Git Diff 视图与 Xterm 终端**全套 `--vscode-*` 变量。
 
@@ -141,8 +141,8 @@ node bin/agy-claude-ui.mjs set cjkFont serif
 # 切换配色风格：clay (陶土暖卷) | classic (经典素白)
 node bin/agy-claude-ui.mjs set style clay
 
-# 切换等待动效：spark (官方星芒) | dots (四轨点阵) | quiet (静谧点阵)
-node bin/agy-claude-ui.mjs set loaderStyle spark
+# 切换等待动效：dots (Claude 原生 3D 三体六态，默认) | spark (官方星芒) | quiet (静默三点)
+node bin/agy-claude-ui.mjs set loaderStyle dots
 
 # 自定义首页问候昵称（留空 "" 则自动识别原生问候昵称）
 node bin/agy-claude-ui.mjs set greetingName "Alex"
@@ -182,5 +182,6 @@ agy-claude-ui/
 
 - [dangzitou/claudify-antigravity](https://github.com/dangzitou/claudify-antigravity) (MIT) & [AlexByoung/Claudized-Antigravity](https://github.com/AlexByoung/Claudized-Antigravity) (MIT) — Antigravity CDP 运行时注入思路与生态探索参考
 - [Caho1/open-claude-ui](https://github.com/Caho1/open-claude-ui) (MIT) — Claude Desktop (`@ant/cds`) 色彩阶梯与排版度量研究参考
-- [Nwflower/dsh-claude-style](https://github.com/Nwflower/dsh-claude-style) (MIT) — 极坐标旋转换道圆点等待动效曲线参考
+- [sentacraft/corner-dots](https://github.com/sentacraft/corner-dots) (MIT) — Claude 官方六态 3D 陀螺三体绕行与无缝 Hub 过渡参数化数学模型
+- [Nwflower/dsh-claude-style](https://github.com/Nwflower/dsh-claude-style) (MIT) — Claude 风格等待状态栏与交互视觉参考
 - [Adobe Source Serif 4](https://github.com/adobe-fonts/source-serif) / [Noto Sans & Serif CJK](https://github.com/notofonts/noto-cjk) / [霞鹜文楷 LXGW WenKai](https://github.com/lxgw/LxgwWenKai) (SIL Open Font License 1.1)

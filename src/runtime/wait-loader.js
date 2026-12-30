@@ -1,30 +1,231 @@
-// wait-loader.js — 4-Lane Terracotta Dot Wait Loader with CCW Polar Swirl Hand-Over
-// Modes: bounce (3 dots 1200ms), line (3 dots 1250ms), orbit (4 dots 2400ms), cross (3 dots 1200ms)
-// Geometry, periods, curves, and CCW polar swirl transitions adapted from Nwflower/dsh-claude-style (MIT License).
-// Pitfall #10: strict exclusions + generation-tagged overlays so stale loops never stack.
+// wait-loader.js — Official Claude Desktop 6-State Parametric 3D SVG Loader (`CornerDots`)
+// Analytical equations & seam-aware hub transitions adapted from sentacraft/corner-dots (MIT License).
+// States: think (3-body 3D pitching gyroscope ring, 3.67s), search (3D carousel), write (squash-stretch hops),
+//         read (60-deg star axes), code (4-dot diagonal square swaps), default (depth breath).
+// Also supports official @ant/desktop .timeline-quiet-dots (`quiet`) mode; `spark` uses Frame-0 pure CSS.
 
 function createWaitLoader(registry) {
-  const LANES = [
-    { name: 'bounce', cls: 'is-bounce', dots: 3 },
-    { name: 'line', cls: 'is-line', dots: 3 },
-    { name: 'orbit', cls: 'is-orbit', dots: 4 },
-    { name: 'cross', cls: 'is-cross', dots: 3 },
-  ];
-  const MODE_SWITCH_MS = 4800;
-  const MORPH_MS = 680;
-  const TARGET_SWIRL = -Math.PI * 1.15;
-  const SWIRL_STEPS = 16;
-  const TWO_PI = Math.PI * 2;
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const TAU = Math.PI * 2;
+  const OUT_DURATION = 0.18;
+  const IN_DURATION = 0.22;
+
+  const STATE_CONFIGS = {
+    default: { period: 1.3333, seams: [0, 0.5], dots: 3 },
+    search: { period: 0.6667, seams: [0, 0.5], dots: 3 },
+    write: { period: 2.0, seams: [0, 0.333, 0.667], dots: 3 },
+    read: { period: 2.0, seams: [0, 0.5], dots: 3 },
+    code: { period: 2.5, seams: [0, 0.25, 0.5, 0.75], dots: 4 },
+    think: { period: 3.6667, seams: [0, 0.5], dots: 3 },
+  };
+
+  const HUB = { cx: 24, cy: 24, rx: 4.1, ry: 4.1, opacity: 1 };
+
+  function lerp(a, b, t) {
+    return (1 - t) * a + t * b;
+  }
+
+  function dotPose(cx, cy, rx, ry) {
+    return { cx: cx, cy: cy, rx: rx, ry: ry === undefined ? rx : ry, opacity: 1 };
+  }
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
+  }
+
+  function lerpSample(a, b, t) {
+    return {
+      cx: lerp(a.cx, b.cx, t),
+      cy: lerp(a.cy, b.cy, t),
+      rx: lerp(a.rx, b.rx, t),
+      ry: lerp(a.ry, b.ry, t),
+      opacity: lerp(a.opacity, b.opacity, t),
+    };
+  }
+
+  const MODELS = {
+    default: function (u) {
+      let w = 0.5 - 0.5 * Math.cos(TAU * u);
+      w = w * w * (3 - 2 * w);
+      const spread = lerp(16.2, 11.2, w);
+      const r = lerp(4.2, 2.85, w);
+      return [
+        dotPose(24 - spread, 24, r),
+        dotPose(24, 24, lerp(2.85, 4.15, w)),
+        dotPose(24 + spread, 24, r),
+      ];
+    },
+
+    search: function (u) {
+      const offsets = [0, 2 / 3, 1 / 3];
+      const out = [];
+      for (let i = 0; i < 3; i++) {
+        const a = TAU * (u / 3 + offsets[i]);
+        const orbit = a + (Math.PI / 6) * (1 - Math.cos(a)) + (Math.PI / (6 * Math.sqrt(3))) * Math.sin(a);
+        const back = (1 - Math.sin(orbit)) / 2;
+        out.push(dotPose(24 - 15.8 * Math.cos(orbit), 24, 4.15 - 2 * back * back * back));
+      }
+      return out;
+    },
+
+    write: function (u) {
+      const r0 = 4.34;
+      const floor = 28.65;
+      const t1 = 0.345;
+      const t2 = 0.686;
+      const out = [];
+      for (let k = 0; k < 3; k++) {
+        const x = 6.95 + 17.05 * k;
+        const t = (u + 0.026 - k / 12 + 1) % 1;
+        if (t < t1) {
+          const q = t / t1;
+          const s = Math.sin(Math.PI * q);
+          const sq = Math.max(0, (q - 0.72) / 0.28);
+          out.push(dotPose(x, floor - 15.48 * Math.pow(s, 1.35), r0, r0 + 1.29 * s - 1.09 * sq * sq));
+        } else if (t < t2) {
+          const q = (t - t1) / (t2 - t1);
+          const s = Math.sin(Math.PI * q);
+          const sq = Math.max(0, (0.22 - q) / 0.22);
+          out.push(dotPose(x, floor - 13.5 * Math.pow(s, 1.35), r0, r0 + 1.24 * s - 1.09 * sq * sq));
+        } else {
+          out.push(dotPose(x, floor, r0, r0));
+        }
+      }
+      return out;
+    },
+
+    read: function (u) {
+      const degs = [30, 90, -30];
+      const out = [];
+      for (let k = 0; k < 3; k++) {
+        const th = TAU * (u + 0.67 - k / 6);
+        const swing = Math.sin(th);
+        const axis = (degs[k] * Math.PI) / 180;
+        const rad = 0.7 + 4.18 * Math.abs(Math.sin(th + 0.134));
+        out.push(dotPose(24 + 15.24 * swing * Math.cos(axis), 24 + 15.24 * swing * Math.sin(axis), rad));
+      }
+      return out;
+    },
+
+    code: function (u) {
+      const beat = Math.floor(u * 4);
+      const t = Math.min(1, Math.max(0, u * 4 - beat));
+      const eased = t * t * t * (t * (6 * t - 15) + 10);
+      const corners = [
+        [-11.73, -11.9],
+        [11.73, -11.9],
+        [11.73, 11.9],
+        [-11.73, 11.9],
+      ];
+      const out = [];
+      for (let k = 0; k < 4; k++) {
+        const x = corners[k][0];
+        const y = corners[k][1];
+        const pair = k % 2;
+        const done = Math.floor((beat + 1 - pair) / 2);
+        const sign = done % 2 === 1 ? -1 : 1;
+        const sx = x * sign;
+        const sy = y * sign;
+        const theta = beat % 2 === pair ? Math.PI * eased : 0;
+        const rot = pair === 0 ? -1 : 1;
+        const ca = Math.cos(theta);
+        const sa = Math.sin(theta);
+        out.push(
+          dotPose(
+            24 + sx * ca - rot * 0.1 * sy * sa,
+            24 + sy * ca + rot * 0.81 * sx * sa,
+            4.4 + 0.34 * sa * sa,
+          ),
+        );
+      }
+      return out;
+    },
+
+    // Gyroscope 3-body ring: 3 dots 120° apart on a tilted 3D ring with perspective depth scaling
+    think: function (u) {
+      const R = 16.26;
+      const d = 64.27;
+      const r0 = 3.62;
+      const half = u < 0.5 ? 0 : 1;
+      const s = (u * 2) % 1;
+      const spin = 2.475 - TAU * (half + s - (0.383 * Math.sin(TAU * s)) / TAU);
+      const bell = Math.pow(Math.sin(Math.PI * s), 2) * Math.exp(-0.5 * Math.pow((s - 0.365) / 0.182, 2));
+      const alpha = ((half === 0 ? -37.37 : 32.05) * Math.PI * bell) / 180;
+      const sa = Math.sin(alpha);
+      const ca = Math.cos(alpha);
+      const out = [];
+      for (let k = 0; k < 3; k++) {
+        const ph = spin + (k * TAU) / 3;
+        const X = R * Math.cos(ph);
+        const Zp = R * Math.sin(ph);
+        const Y = -Zp * sa;
+        const Z = Zp * ca;
+        const sc = d / (d - Z);
+        out.push(dotPose(24 + X * sc, 24 + Y * sc, r0 * sc));
+      }
+      return out;
+    },
+  };
+
+  function evaluateState(state, u) {
+    const name = STATE_CONFIGS[state] ? state : 'think';
+    const loops = name === 'search' ? 3 : 1;
+    const wrapped = u - Math.floor(u / loops) * loops;
+    return MODELS[name](wrapped);
+  }
+
+  function evaluateHubTransition(state, direction, progress, seamPhase) {
+    const t = Math.min(1, Math.max(0, progress));
+    if (direction === 'out') {
+      const e = easeInOutCubic(t);
+      return evaluateState(state, seamPhase).map(function (p) {
+        return lerpSample(p, HUB, e);
+      });
+    }
+    const e = easeOutCubic(t);
+    return evaluateState(state, 0).map(function (p) {
+      return lerpSample(HUB, p, e);
+    });
+  }
+
+  function nextSeamAfter(phase, seams) {
+    let best = Infinity;
+    for (let i = 0; i < seams.length; i++) {
+      const seam = seams[i];
+      const cand = Math.floor(phase - seam + 1e-9) + 1 + seam;
+      if (cand < best) best = cand;
+    }
+    return best;
+  }
+
+  function inferSemanticState(rawText) {
+    const txt = String(rawText || '').trim().toLowerCase();
+    if (!txt) return 'think';
+    if (/(?:思考|推理|压缩|规划|深度|think|compact|reason|plan|analy[sz]|deliberat)/i.test(txt)) return 'think';
+    if (/(?:搜索|检索|查找|联网|网页|search|find|grep|glob|query|web|browse|lookup)/i.test(txt)) return 'search';
+    if (/(?:写入|编辑|修改|创建|生成|撰写|补丁|修复|更新|write|writ|edit|patch|creat|generat|updat|fix|format|refactor)/i.test(txt)) return 'write';
+    if (/(?:读取|查看|探索|检查|审查|浏览|列表|read|view|inspect|explor|audit|review|list|open|fetch)/i.test(txt)) return 'read';
+    if (/(?:运行|执行|构建|测试|命令|编译|部署|终端|打包|run|exec|build|test|command|shell|compile|deploy|bundl|install|verify)/i.test(txt)) return 'code';
+    return 'think';
+  }
 
   const myGen = Number(window.__agSkinGeneration) || 1;
   const myGenStr = String(myGen);
-
   let nextId = 1;
   const overlays = new Map();
   let rafId = 0;
+  let lastFrameTs = 0;
 
   function isStaleInstance() {
-    return Number(window.__agSkinGeneration) !== myGen;
+    return (registry && registry.isDisposed && registry.isDisposed()) || Number(window.__agSkinGeneration) !== myGen;
+  }
+
+  function isReducedMotion() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
   function purgeForeignOverlays() {
@@ -35,47 +236,6 @@ function createWaitLoader(registry) {
       }
     }
   }
-
-  // Exact cubic-bezier(x1, y1, x2, y2) solver via Newton-Raphson + bisection fallback
-  function makeCubicBezier(x1, y1, x2, y2) {
-    function sampleX(t) {
-      return ((1 - 3 * x2 + 3 * x1) * t + (3 * x2 - 6 * x1)) * t * t + 3 * x1 * t;
-    }
-    function sampleY(t) {
-      return ((1 - 3 * y2 + 3 * y1) * t + (3 * y2 - 6 * y1)) * t * t + 3 * y1 * t;
-    }
-    function slopeX(t) {
-      return 3 * (1 - 3 * x2 + 3 * x1) * t * t + 2 * (3 * x2 - 6 * x1) * t + 3 * x1;
-    }
-    return function (x) {
-      if (x <= 0) return 0;
-      if (x >= 1) return 1;
-      let t = x;
-      for (let i = 0; i < 6; i++) {
-        const err = sampleX(t) - x;
-        if (Math.abs(err) < 1e-5) break;
-        const d = slopeX(t);
-        if (Math.abs(d) < 1e-6) break;
-        t -= err / d;
-      }
-      if (t < 0 || t > 1) {
-        let lo = 0;
-        let hi = 1;
-        t = x;
-        for (let i = 0; i < 12; i++) {
-          const v = sampleX(t);
-          if (Math.abs(v - x) < 1e-5) break;
-          if (x > v) lo = t;
-          else hi = t;
-          t = (lo + hi) / 2;
-        }
-      }
-      return sampleY(Math.min(1, Math.max(0, t)));
-    };
-  }
-
-  const easeDotSwirl = makeCubicBezier(0.28, 0, 0.2, 1);
-  const easeHarmonic = makeCubicBezier(0.37, 0, 0.63, 1);
 
   function isExcludedShimmer(el) {
     if (!el || !el.classList || !el.classList.contains('animate-shimmer-text')) return true;
@@ -89,7 +249,7 @@ function createWaitLoader(registry) {
     }
     if (
       el.closest(
-        '[data-testid="feed-card-now-doing"], [data-testid="idle-status-text"], [data-testid="voice-transcript-summary-pending"], [data-ag-plugin-ui="1"]'
+        '[data-testid="feed-card-now-doing"], [data-testid="idle-status-text"], [data-testid="voice-transcript-summary-pending"], [data-ag-plugin-ui="1"]',
       )
     ) {
       return true;
@@ -110,69 +270,138 @@ function createWaitLoader(registry) {
     return rect.bottom >= sRect.top + 4 && rect.top <= sRect.bottom - 4;
   }
 
-  function createOverlayNode() {
+  function createOverlayNode(initialState) {
     const box = document.createElement('div');
     box.setAttribute('data-ag-wait-overlay', '1');
     box.setAttribute('data-ag-wait-gen', myGenStr);
-    box.setAttribute('data-ag-wait-mode', LANES[0].name);
+    box.setAttribute('data-ag-wait-mode', initialState);
     box.style.left = '0px';
     box.style.top = '0px';
     box.style.willChange = 'transform';
     markPluginEl(box);
 
-    // Official @ant/desktop .timeline-quiet-dots (optional `quiet` mode)
+    // Optional `quiet` mode (Official @ant/desktop .timeline-quiet-dots)
     const quietDots = document.createElement('div');
     quietDots.className = 'ag-wait-quiet-dots';
     quietDots.innerHTML = '<span></span><span></span><span></span>';
     box.appendChild(quietDots);
 
-    const laneEls = [];
-    const laneDots = [];
-    for (let i = 0; i < LANES.length; i++) {
-      const laneSpec = LANES[i];
-      const lane = document.createElement('div');
-      lane.className = 'ag-wait-lane ' + laneSpec.cls + (i === 0 ? ' is-active' : ' is-resting');
-      const dots = [];
-      for (let d = 0; d < laneSpec.dots; d++) {
-        const dot = document.createElement('span');
-        dot.className = 'ag-wait-dot';
-        lane.appendChild(dot);
-        dots.push(dot);
-      }
-      box.appendChild(lane);
-      laneEls.push(lane);
-      laneDots.push(dots);
+    // Official Claude Desktop 6-State Parametric 3D SVG (`dots` mode)
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'ag-corner-dots-svg');
+    svg.setAttribute('viewBox', '0 0 48 48');
+    svg.setAttribute('width', '18');
+    svg.setAttribute('height', '18');
+    svg.setAttribute('aria-hidden', 'true');
+    const dotEls = [];
+    for (let i = 0; i < 4; i++) {
+      const el = document.createElementNS(SVG_NS, 'ellipse');
+      el.setAttribute('fill', 'currentColor');
+      svg.appendChild(el);
+      dotEls.push(el);
     }
+    box.appendChild(svg);
 
     document.body.appendChild(box);
-    return { box, laneEls, laneDots };
+    return { box: box, svg: svg, dotEls: dotEls };
   }
 
-  function clearMorphState(rec) {
-    if (rec.morphTimer) {
-      window.clearTimeout(rec.morphTimer);
-      rec.morphTimer = 0;
+  function renderDotsPose(rec) {
+    let pose;
+    if (rec.transitionPhase === 'loop') {
+      pose = evaluateState(rec.currentState, rec.phase);
+    } else {
+      const dur = rec.transitionPhase === 'out' ? OUT_DURATION : IN_DURATION;
+      const prog = dur > 0 ? rec.elapsed / dur : 1;
+      pose = evaluateHubTransition(rec.currentState, rec.transitionPhase, prog, rec.phase);
     }
-    if (rec.morphAnims && rec.morphAnims.length) {
-      for (let i = 0; i < rec.morphAnims.length; i++) {
-        try {
-          rec.morphAnims[i].cancel();
-        } catch {}
+
+    // Depth painter's order: ascending rx draws nearer (larger) dots cleanly in front of farther dots
+    const sorted = pose.slice().sort(function (a, b) {
+      return a.rx - b.rx;
+    });
+    const unused = rec.dotEls.length - sorted.length;
+    for (let i = 0; i < rec.dotEls.length; i++) {
+      const el = rec.dotEls[i];
+      if (i < unused) {
+        el.setAttribute('rx', '0');
+        el.setAttribute('ry', '0');
+        el.setAttribute('opacity', '0');
+      } else {
+        const s = sorted[i - unused];
+        el.setAttribute('cx', s.cx.toFixed(2));
+        el.setAttribute('cy', s.cy.toFixed(2));
+        el.setAttribute('rx', s.rx.toFixed(2));
+        el.setAttribute('ry', s.ry.toFixed(2));
+        el.setAttribute('opacity', s.opacity.toFixed(3));
       }
-      rec.morphAnims.length = 0;
+    }
+  }
+
+  function stepDotsEngine(rec, dt) {
+    let remaining = Number.isFinite(dt) ? Math.max(0, dt) : 0;
+    let guard = 0;
+    while (guard++ < 8) {
+      if (rec.transitionPhase === 'loop') {
+        const cfg = STATE_CONFIGS[rec.currentState] || STATE_CONFIGS.think;
+        const end = rec.phase + remaining / cfg.period;
+        if (!rec.queuedState) {
+          rec.phase = end;
+          break;
+        }
+        const seam = nextSeamAfter(rec.phase, cfg.seams);
+        if (seam > end + 1e-9) {
+          rec.phase = end;
+          break;
+        }
+        remaining = Math.max(0, remaining - (seam - rec.phase) * cfg.period);
+        rec.phase = seam;
+        rec.elapsed = 0;
+        rec.transitionPhase = 'out';
+      } else {
+        const dur = rec.transitionPhase === 'out' ? OUT_DURATION : IN_DURATION;
+        const left = dur - rec.elapsed;
+        if (remaining < left) {
+          rec.elapsed += remaining;
+          break;
+        }
+        remaining -= left;
+        if (rec.transitionPhase === 'out') {
+          rec.currentState = rec.queuedState || rec.currentState;
+          rec.queuedState = null;
+          rec.phase = 0;
+          rec.elapsed = 0;
+          rec.transitionPhase = 'in';
+          rec.box.setAttribute('data-ag-wait-mode', rec.currentState);
+        } else {
+          rec.phase = 0;
+          rec.elapsed = 0;
+          rec.transitionPhase = 'loop';
+        }
+      }
+    }
+    renderDotsPose(rec);
+  }
+
+  function queueSemanticState(rec, targetState) {
+    if (!STATE_CONFIGS[targetState]) return;
+    if (targetState === rec.currentState && rec.transitionPhase === 'loop') {
+      rec.queuedState = null;
+      return;
+    }
+    if (targetState !== rec.currentState) {
+      rec.queuedState = targetState;
     }
   }
 
   function removeOverlay(id) {
     const rec = overlays.get(id);
     if (!rec) return;
-    clearMorphState(rec);
     if (rec.box && rec.box.parentNode) rec.box.remove();
     overlays.delete(id);
   }
 
   function positionBox(rec, rect) {
-    // GPU-composited translate3d strictly inside [rect.left, rect.left + 18] while text starts at rect.left + 24
     const x = Math.round(rect.left);
     const y = Math.round(rect.top + Math.max(0, (rect.height - 18) / 2));
     if (x !== rec.lastX || y !== rec.lastY) {
@@ -182,428 +411,191 @@ function createWaitLoader(registry) {
     }
   }
 
-  function readDotPose(dot, boxRect) {
-    const r = dot.getBoundingClientRect();
-    const ox = dot.offsetLeft + (dot.offsetWidth || 4) / 2;
-    const oy = dot.offsetTop + (dot.offsetHeight || 4) / 2;
-    if (r.width > 0 && boxRect.width > 0) {
-      return {
-        x: (r.left + r.right) / 2 - boxRect.left,
-        y: (r.top + r.bottom) / 2 - boxRect.top,
-        originX: ox,
-        originY: oy,
-      };
-    }
-    return { x: ox, y: oy, originX: ox, originY: oy };
-  }
-
-  function polarOf(point, cx, cy) {
-    const dx = point.x - cx;
-    const dy = point.y - cy;
-    return { r: Math.hypot(dx, dy), theta: Math.atan2(dy, dx) };
-  }
-
-  function ccwDelta(fromTheta, toTheta) {
-    const raw = (((toTheta - fromTheta) % TWO_PI) + TWO_PI) % TWO_PI;
-    const ccw = raw - TWO_PI;
-    return ccw > -Math.PI / 3 ? ccw - TWO_PI : ccw;
-  }
-
-  function swirlCost(fromPose, toPose, cx, cy) {
-    const p1 = polarOf(fromPose, cx, cy);
-    const p2 = polarOf(toPose, cx, cy);
-    return Math.abs(ccwDelta(p1.theta, p2.theta) - TARGET_SWIRL) + Math.abs(p2.r - p1.r) * 0.08;
-  }
-
-  function swirlPoint(p1, p2, delta, cx, cy, u) {
-    const eTheta = easeDotSwirl(u);
-    const eRadius = easeHarmonic(u);
-    const radius = p1.r + (p2.r - p1.r) * eRadius;
-    const angle = p1.theta + delta * eTheta;
-    return {
-      x: cx + radius * Math.cos(angle),
-      y: cy + radius * Math.sin(angle),
-    };
-  }
-
-  function pairDots(leavingLen, arrivingLen, costFn) {
-    const many = Math.max(leavingLen, arrivingLen);
-    const few = Math.min(leavingLen, arrivingLen);
-    let best = [];
-    let least = Infinity;
-    const totalCodes = Math.pow(few, many);
-    for (let code = 0; code < totalCodes; code++) {
-      const pairs = [];
-      const reached = new Set();
-      let rest = code;
-      for (let at = 0; at < many; at++) {
-        const other = rest % few;
-        rest = Math.floor(rest / few);
-        reached.add(other);
-        pairs.push(leavingLen >= arrivingLen ? [at, other] : [other, at]);
-      }
-      if (reached.size < few) continue;
-      let total = 0;
-      for (let i = 0; i < pairs.length; i++) {
-        total += costFn(pairs[i][0], pairs[i][1]);
-      }
-      if (total < least) {
-        least = total;
-        best = pairs;
-      }
-    }
-    return best;
-  }
-
-  function setActiveLaneClasses(rec, activeIdx, leavingIdx) {
-    for (let i = 0; i < rec.laneEls.length; i++) {
-      const el = rec.laneEls[i];
-      el.classList.toggle('is-active', i === activeIdx);
-      el.classList.toggle('is-leaving', i === leavingIdx);
-      el.classList.toggle('is-resting', i !== activeIdx && i !== leavingIdx);
-    }
-    rec.box.setAttribute('data-ag-wait-mode', LANES[activeIdx].name);
-  }
-
-  function morphLane(rec, fromIdx, toIdx) {
-    clearMorphState(rec);
-    const token = ++rec.morphToken;
-
-    const leavingDots = rec.laneDots[fromIdx];
-    const arrivingDots = rec.laneDots[toIdx];
-    const boxRect = rec.box.getBoundingClientRect();
-    const cx = (rec.box.clientWidth || 18) / 2;
-    const cy = (rec.box.clientHeight || 14) / 2;
-
-    const leavingPoses = [];
-    for (let i = 0; i < leavingDots.length; i++) {
-      leavingPoses.push(readDotPose(leavingDots[i], boxRect));
-    }
-
-    setActiveLaneClasses(rec, toIdx, fromIdx);
-
-    const arrivingPoses = [];
-    for (let i = 0; i < arrivingDots.length; i++) {
-      arrivingPoses.push(readDotPose(arrivingDots[i], boxRect));
-    }
-
-    const pairs = pairDots(leavingDots.length, arrivingDots.length, function (fromI, toI) {
-      return swirlCost(leavingPoses[fromI], arrivingPoses[toI], cx, cy);
-    });
-
-    // Pick one lead leaving dot for each arriving dot
-    const leads = new Array(arrivingDots.length).fill(0);
-    for (let toI = 0; toI < arrivingDots.length; toI++) {
-      let picked = -1;
-      for (let p = 0; p < pairs.length; p++) {
-        if (pairs[p][1] === toI) {
-          picked = pairs[p][0];
-          break;
-        }
-      }
-      leads[toI] = picked >= 0 ? picked : toI % leavingDots.length;
-    }
-
-    const leadSet = new Set(leads);
-
-    // Animate arriving dots via additive CCW polar spiral deltas decaying cleanly to 0px 0px
-    for (let toI = 0; toI < arrivingDots.length; toI++) {
-      const dot = arrivingDots[toI];
-      if (typeof dot.animate !== 'function') continue;
-      const fromPose = leavingPoses[leads[toI]];
-      const toPose = arrivingPoses[toI];
-      const p1 = polarOf(fromPose, cx, cy);
-      const p2 = polarOf(toPose, cx, cy);
-      const delta = ccwDelta(p1.theta, p2.theta);
-      const frames = [];
-      for (let s = 0; s <= SWIRL_STEPS; s++) {
-        const u = s / SWIRL_STEPS;
-        const pt = s === 0 ? fromPose : s === SWIRL_STEPS ? toPose : swirlPoint(p1, p2, delta, cx, cy, u);
-        const dx = s === SWIRL_STEPS ? 0 : pt.x - toPose.x;
-        const dy = s === SWIRL_STEPS ? 0 : pt.y - toPose.y;
-        frames.push({
-          offset: u,
-          translate: dx.toFixed(2) + 'px ' + dy.toFixed(2) + 'px',
-        });
-      }
-      try {
-        rec.morphAnims.push(
-          dot.animate(frames, {
-            duration: MORPH_MS,
-            easing: 'linear',
-            composite: 'add',
-          })
-        );
-      } catch {}
-    }
-
-    // Hide lead leaving dots immediately; swirl any spare leaving dot (4 -> 3) into its partner
-    for (let fromI = 0; fromI < leavingDots.length; fromI++) {
-      const dot = leavingDots[fromI];
-      if (typeof dot.animate !== 'function') continue;
-      if (leadSet.has(fromI)) {
-        try {
-          rec.morphAnims.push(
-            dot.animate([{ opacity: 0 }, { opacity: 0 }], {
-              duration: MORPH_MS,
-              fill: 'forwards',
-            })
-          );
-        } catch {}
-        continue;
-      }
-
-      let partnerTo = 0;
-      for (let p = 0; p < pairs.length; p++) {
-        if (pairs[p][0] === fromI) {
-          partnerTo = pairs[p][1];
-          break;
-        }
-      }
-      const fromPose = leavingPoses[fromI];
-      const toPose = arrivingPoses[partnerTo];
-      const p1 = polarOf(fromPose, cx, cy);
-      const p2 = polarOf(toPose, cx, cy);
-      const delta = ccwDelta(p1.theta, p2.theta);
-      const frames = [];
-      for (let s = 0; s <= SWIRL_STEPS; s++) {
-        const u = s / SWIRL_STEPS;
-        const pt = s === 0 ? fromPose : s === SWIRL_STEPS ? toPose : swirlPoint(p1, p2, delta, cx, cy, u);
-        frames.push({
-          offset: u,
-          translate: (pt.x - fromPose.originX).toFixed(2) + 'px ' + (pt.y - fromPose.originY).toFixed(2) + 'px',
-          opacity: u >= 0.88 ? Math.max(0, 1 - (u - 0.88) / 0.12) : 1,
-        });
-      }
-      try {
-        rec.morphAnims.push(
-          dot.animate(frames, {
-            duration: MORPH_MS,
-            easing: 'linear',
-            fill: 'forwards',
-          })
-        );
-      } catch {}
-    }
-
-    rec.morphTimer = window.setTimeout(function () {
-      rec.morphTimer = 0;
-      if (isStaleInstance() || rec.morphToken !== token || !rec.box.isConnected) return;
-      clearMorphState(rec);
-      setActiveLaneClasses(rec, toIdx, -1);
-    }, MORPH_MS);
-  }
-
-  function needsOverlayMode() {
+  function isOverlayLoaderMode() {
     const mode = document.documentElement && document.documentElement.getAttribute('data-ag-loader');
     return mode === 'dots' || mode === 'quiet';
   }
 
-  function scanTargets() {
+  function syncOverlays() {
     if (isStaleInstance()) {
-      if (rafId) {
-        window.cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
-      overlays.forEach(function (_, id) {
-        removeOverlay(id);
-      });
+      destroyAll();
+      return;
+    }
+    if (!isSkinActive() || document.hidden || !isOverlayLoaderMode()) {
+      destroyAll();
       return;
     }
     purgeForeignOverlays();
-    // In default 'spark' mode, pure-CSS Frame-0 ::before handles the official Claude Starburst with 0ms lag & 0 JS timers
-    if (!isSkinActive() || document.hidden || !needsOverlayMode()) {
-      if (rafId) {
-        window.cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
-      overlays.forEach(function (_, id) {
-        removeOverlay(id);
-      });
-      return;
-    }
 
-    const activeIds = new Set();
-    const candidates = document.querySelectorAll('.animate-shimmer-text');
-    for (let i = 0; i < candidates.length; i++) {
-      const el = candidates[i];
-      if (isExcludedShimmer(el) || !isElementVisible(el)) {
-        if (el.hasAttribute('data-ag-wait-target')) {
-          el.removeAttribute('data-ag-wait-target');
-          el.removeAttribute('data-ag-wait-id');
+    const nodes = document.querySelectorAll('.animate-shimmer-text');
+    const seen = new Set();
+    const pending = [];
+
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      if (isExcludedShimmer(el)) {
+        if (el.getAttribute('data-ag-no-wait-icon') !== '1') {
+          el.setAttribute('data-ag-no-wait-icon', '1');
         }
         continue;
       }
+      if (el.hasAttribute('data-ag-no-wait-icon')) {
+        el.removeAttribute('data-ag-no-wait-icon');
+      }
+      if (!isElementVisible(el)) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 12 || rect.height < 8 || !isInsideScrollBounds(el, rect)) continue;
 
       let id = el.getAttribute('data-ag-wait-id');
-      if (!id) {
-        id = 'w' + String(nextId++);
+      if (!id || !overlays.has(id)) {
+        id = String(nextId++);
         el.setAttribute('data-ag-wait-id', id);
       }
-      el.setAttribute('data-ag-wait-target', '1');
-      activeIds.add(id);
-
-      let rec = overlays.get(id);
-      if (!rec) {
-        const created = createOverlayNode();
-        const now = performance.now();
-        rec = {
-          id,
-          el,
-          box: created.box,
-          laneEls: created.laneEls,
-          laneDots: created.laneDots,
-          modeIdx: 0,
-          nextSwitchAt: now + MODE_SWITCH_MS,
-          morphAnims: [],
-          morphTimer: 0,
-          morphToken: 0,
-        };
-        overlays.set(id, rec);
-      }
-
-      const rect = el.getBoundingClientRect();
-      if (!isInsideScrollBounds(el, rect)) {
-        rec.box.style.display = 'none';
-      } else {
-        rec.box.style.display = 'block';
-        positionBox(rec, rect);
-      }
+      seen.add(id);
+      pending.push({ id: id, el: el, rect: rect, state: inferSemanticState(el.textContent) });
     }
 
-    overlays.forEach(function (_, id) {
-      if (!activeIds.has(id)) {
-        removeOverlay(id);
+    for (let p = 0; p < pending.length; p++) {
+      const item = pending[p];
+      let rec = overlays.get(item.id);
+      if (!rec) {
+        const created = createOverlayNode(item.state);
+        rec = {
+          id: item.id,
+          el: item.el,
+          box: created.box,
+          svg: created.svg,
+          dotEls: created.dotEls,
+          currentState: item.state,
+          queuedState: null,
+          phase: 0,
+          transitionPhase: 'loop',
+          elapsed: 0,
+          lastX: NaN,
+          lastY: NaN,
+        };
+        overlays.set(item.id, rec);
+        renderDotsPose(rec);
+      } else {
+        rec.el = item.el;
+        queueSemanticState(rec, item.state);
       }
-    });
+      positionBox(rec, item.rect);
+    }
+
+    for (const id of Array.from(overlays.keys())) {
+      if (!seen.has(id)) removeOverlay(id);
+    }
   }
 
-  const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  let lastPosSyncAt = 0;
-  let forcePosNextFrame = false;
-
-  function syncOverlayPositions() {
-    if (overlays.size === 0) return;
-    // Phase 1: Batch all layout reads FIRST (zero read-after-write thrashing)
-    const updates = [];
-    overlays.forEach(function (rec) {
-      if (!rec.el.isConnected) {
-        updates.push({ rec, visible: false });
-        return;
-      }
-      const rect = rec.el.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0 || !isInsideScrollBounds(rec.el, rect)) {
-        updates.push({ rec, visible: false });
-        return;
-      }
-      updates.push({ rec, visible: true, rect });
-    });
-
-    // Phase 2: Batch GPU transform / display writes
-    for (let i = 0; i < updates.length; i++) {
-      const u = updates[i];
-      if (!u.visible) {
-        if (u.rec.lastShown !== false) {
-          u.rec.lastShown = false;
-          u.rec.box.style.display = 'none';
-        }
-      } else {
-        if (u.rec.lastShown !== true) {
-          u.rec.lastShown = true;
-          u.rec.box.style.display = 'block';
-        }
-        positionBox(u.rec, u.rect);
-      }
+  function destroyAll() {
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
     }
+    lastFrameTs = 0;
+    for (const id of Array.from(overlays.keys())) {
+      removeOverlay(id);
+    }
+    purgeForeignOverlays();
   }
 
   function renderFrame(now) {
     rafId = 0;
-    if (isStaleInstance()) {
-      overlays.forEach(function (_, id) {
-        removeOverlay(id);
-      });
+    if (isStaleInstance() || !isSkinActive() || document.hidden || !isOverlayLoaderMode()) {
+      destroyAll();
       return;
     }
-    if (!isSkinActive() || document.hidden) return;
 
-    if (forcePosNextFrame || now - lastPosSyncAt >= 64) {
-      forcePosNextFrame = false;
-      lastPosSyncAt = now;
-      syncOverlayPositions();
-    }
+    const dt = lastFrameTs > 0 ? Math.min(0.1, (now - lastFrameTs) / 1000) : 0;
+    lastFrameTs = now;
 
     const isDotsMode = document.documentElement && document.documentElement.getAttribute('data-ag-loader') === 'dots';
-    const reducedMotion = Boolean(reducedMotionQuery && reducedMotionQuery.matches);
-    if (isDotsMode) {
-      overlays.forEach(function (rec) {
-        if (rec.lastShown === false) return;
-        if (reducedMotion) {
-          if (rec.modeIdx !== 0) {
-            clearMorphState(rec);
-            rec.modeIdx = 0;
-            setActiveLaneClasses(rec, 0, -1);
-          }
-          rec.nextSwitchAt = now + MODE_SWITCH_MS;
-          return;
-        }
+    const reduced = isReducedMotion();
 
-        if (now >= rec.nextSwitchAt) {
-          const fromIdx = rec.modeIdx;
-          const toIdx = (fromIdx + 1) % LANES.length;
-          rec.modeIdx = toIdx;
-          rec.nextSwitchAt = now + MODE_SWITCH_MS;
-          morphLane(rec, fromIdx, toIdx);
-        }
+    // Batch all layout reads before DOM writes to prevent layout thrashing
+    const snapshot = [];
+    for (const [id, rec] of overlays.entries()) {
+      if (!rec.el || !rec.el.isConnected || !isElementVisible(rec.el)) {
+        snapshot.push({ id: id, remove: true });
+        continue;
+      }
+      const rect = rec.el.getBoundingClientRect();
+      if (rect.width < 12 || rect.height < 8 || !isInsideScrollBounds(rec.el, rect)) {
+        snapshot.push({ id: id, remove: true });
+        continue;
+      }
+      snapshot.push({
+        id: id,
+        rec: rec,
+        rect: rect,
+        state: isDotsMode ? inferSemanticState(rec.el.textContent) : null,
       });
     }
 
-    if (overlays.size > 0 && isSkinActive() && !document.hidden) {
+    for (let i = 0; i < snapshot.length; i++) {
+      const s = snapshot[i];
+      if (s.remove) {
+        removeOverlay(s.id);
+        continue;
+      }
+      positionBox(s.rec, s.rect);
+      if (isDotsMode) {
+        if (s.state) queueSemanticState(s.rec, s.state);
+        if (reduced) {
+          s.rec.phase = 0;
+          s.rec.transitionPhase = 'loop';
+          renderDotsPose(s.rec);
+        } else {
+          stepDotsEngine(s.rec, dt);
+        }
+      }
+    }
+
+    if (overlays.size > 0 && !document.hidden) {
       rafId = window.requestAnimationFrame(renderFrame);
+    } else {
+      lastFrameTs = 0;
     }
   }
 
   function ensureLoop() {
-    if (isStaleInstance()) return;
-    if (!needsOverlayMode()) {
-      if (overlays.size > 0) scanTargets();
+    if (isStaleInstance()) {
+      destroyAll();
       return;
     }
-    scanTargets();
-    if (!isStaleInstance() && overlays.size > 0 && !rafId && isSkinActive() && !document.hidden) {
+    syncOverlays();
+    if (overlays.size > 0 && !rafId && !document.hidden) {
+      lastFrameTs = 0;
       rafId = window.requestAnimationFrame(renderFrame);
     }
   }
 
-  registry.addListener(
-    document,
-    'scroll',
-    function () {
-      if (overlays.size > 0) forcePosNextFrame = true;
-    },
-    { capture: true, passive: true },
-  );
-  registry.addListener(
-    window,
-    'resize',
-    function () {
-      if (overlays.size > 0) forcePosNextFrame = true;
-    },
-    { passive: true },
-  );
-
-  registry.onCleanup(function () {
-    if (rafId) window.cancelAnimationFrame(rafId);
-    overlays.forEach(function (_, id) {
-      removeOverlay(id);
-    });
+  registry.onCleanup(destroyAll);
+  registry.addListener(document, 'visibilitychange', function () {
+    if (document.hidden) {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      lastFrameTs = 0;
+    } else {
+      ensureLoop();
+    }
   });
-
+  registry.addListener(window, 'scroll', ensureLoop, true);
+  registry.addListener(window, 'resize', ensureLoop);
   registry.setIntervalTracked(ensureLoop, 450);
+
   ensureLoop();
 
   return {
     sync: ensureLoop,
-    getActiveCount: function () { return overlays.size; },
+    _testExports: {
+      evaluateState: evaluateState,
+      evaluateHubTransition: evaluateHubTransition,
+      inferSemanticState: inferSemanticState,
+      STATE_CONFIGS: STATE_CONFIGS,
+    },
   };
 }

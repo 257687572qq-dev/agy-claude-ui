@@ -220,3 +220,45 @@ test('cleanup registry blocks post-disposal timers/RAFs and topbar/sidebar enfor
   assert.match(quotaJs, /if \(registry\.isDisposed\(\)\) return;/);
   assert.match(indexJs, /requestAnimationFrameTracked\(run\)/);
 });
+
+test('wait-loader implements authentic Claude 6-state 3D three-body orbit math and semantic status mapping', () => {
+  const waitJs = readFileSync(join(ROOT, 'src', 'runtime', 'wait-loader.js'), 'utf8');
+  assert.match(waitJs, /const R = 16\.26;/);
+  assert.match(waitJs, /const d = 64\.27;/);
+  assert.match(waitJs, /ag-corner-dots-svg/);
+
+  const noopReg = {
+    isDisposed: () => true,
+    onCleanup: () => {},
+    addListener: () => {},
+    setIntervalTracked: () => null,
+  };
+  const mockDoc = {
+    hidden: true,
+    documentElement: { getAttribute: () => 'dots' },
+    querySelectorAll: () => [],
+  };
+  const fn = new Function('window', 'document', 'isSkinActive', 'isElementVisible', 'markPluginEl', `${waitJs}\nreturn createWaitLoader;`);
+  const createWaitLoader = fn({ __agSkinGeneration: 1 }, mockDoc, () => true, () => false, (x) => x);
+  const { _testExports } = createWaitLoader(noopReg);
+
+  // Verify 3-body 3D gyroscope ring perspective scaling (nearer dot rx > farther dot rx)
+  const thinkPose = _testExports.evaluateState('think', 0.2);
+  assert.equal(thinkPose.length, 3);
+  const radii = thinkPose.map((p) => p.rx);
+  assert.ok(Math.max(...radii) - Math.min(...radii) > 0.5, '3D perspective projection must vary dot radii by Z depth');
+
+  // Verify code state uses 4 dots, others use 3 dots
+  assert.equal(_testExports.evaluateState('code', 0.1).length, 4);
+  assert.equal(_testExports.evaluateState('search', 0.25).length, 3);
+  assert.equal(_testExports.evaluateState('write', 0.15).length, 3);
+  assert.equal(_testExports.evaluateState('read', 0.3).length, 3);
+
+  // Verify semantic mapping from live Antigravity shimmer labels
+  assert.equal(_testExports.inferSemanticState('正在思考 (4 秒)'), 'think');
+  assert.equal(_testExports.inferSemanticState('Compacting · 35s'), 'think');
+  assert.equal(_testExports.inferSemanticState('Searching codebase...'), 'search');
+  assert.equal(_testExports.inferSemanticState('正在编辑 wait-loader.js'), 'write');
+  assert.equal(_testExports.inferSemanticState('正在读取 config.json'), 'read');
+  assert.equal(_testExports.inferSemanticState('Running unit tests'), 'code');
+});
