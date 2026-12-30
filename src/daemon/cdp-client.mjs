@@ -147,6 +147,7 @@ export function compileBootstrapExpression({
   wenkaiFontsCss = '',
   bridgedFontsCss = '',
   i18nPayload = null,
+  stepCacheMap = null,
 }) {
   const stripPlaceholderAnthropic = Boolean((localFontsCss && localFontsHash) || bridgedFontsCss);
   const baseCss = stripPlaceholderAnthropic
@@ -165,6 +166,7 @@ export function compileBootstrapExpression({
     localFontsCss: localFontsCss && localFontsHash ? localFontsCss : '',
     localFontsHash: localFontsHash || '',
     i18nPayload,
+    stepCacheMap,
     bindingName: CONFIG_BINDING_NAME,
     translateBindingName: TRANSLATE_BINDING_NAME,
   });
@@ -283,6 +285,9 @@ export function compileBootstrapExpression({
       window.__agClaudeUiBinding = init.bindingName;
       window.__agClaudeUiTranslateBinding = init.translateBindingName;
       window.__agClaudeUiI18nPayload = init.i18nPayload;
+      if (init.stepCacheMap) {
+        window.__agClaudeStepCache = init.stepCacheMap;
+      }
       if (init.analyticsData) {
         window.__agClaudeSkinData = init.analyticsData;
       }

@@ -101,11 +101,11 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-p
 }
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-plan-item"] [data-testid="status-loading-spinner"]::after {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   box-sizing: border-box;
   background-color: transparent;
-  border: 1.75px solid rgba(198, 97, 63, 0.25);
+  border: 1.5px solid rgba(198, 97, 63, 0.24);
   border-top-color: var(--cds-accent, #C6613F);
   animation: ag-step-ring-spin 850ms linear infinite;
 }

@@ -1,5 +1,6 @@
 // step-translator.mjs — Zero-dependency cached EN -> zh-CN translator for Antigravity Step Plan items.
 // Pipeline: 0ms RAM/disk cache -> documented MyMemory REST API (concurrency 2) -> clean offline engineering glossary fallback.
+import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -8,8 +9,8 @@ import { getStateDir } from './config.mjs';
 const CJK_RE = /[\u4e00-\u9fff]/;
 const LATIN_WORD_RE = /[A-Za-z]{3,}/;
 const MAX_CACHE_ENTRIES = 2000;
-const REQUEST_TIMEOUT_MS = 4500;
-const MAX_CONCURRENCY = 6;
+const REQUEST_TIMEOUT_MS = 7000;
+const MAX_CONCURRENCY = 4;
 
 const OFFLINE_PHRASES = [
   [/\baudit\s+codebase\b/gi, '审计代码库'],
@@ -168,24 +169,42 @@ export function createStepTranslator({ homeDir = homedir(), fetchImpl = globalTh
     if (typeof saveTimer.unref === 'function') saveTimer.unref();
   }
 
-  async function fetchRemoteTranslation(text) {
-    if (typeof fetchImpl !== 'function') return '';
-    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|zh-CN`;
-    try {
-      const res = await fetchImpl(url, {
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        headers: { Accept: 'application/json' },
+  function fetchViaCurl(url) {
+    return new Promise((resolve) => {
+      const bin = process.platform === 'win32' ? 'curl.exe' : 'curl';
+      execFile(bin, ['-sS', '-m', '7', '-H', 'Accept: application/json', url], { windowsHide: true, maxBuffer: 256 * 1024 }, (err, stdout) => {
+        if (err || !stdout) return resolve('');
+        try {
+          const data = JSON.parse(stdout);
+          resolve(cleanChineseTranslation(data?.responseData?.translatedText || ''));
+        } catch {
+          resolve('');
+        }
       });
-      if (!res || !res.ok) return '';
-      const data = await res.json();
-      const raw = data?.responseData?.translatedText || '';
-      const cleaned = cleanChineseTranslation(raw);
-      // Reject low-quality unchanged echoes
-      if (!cleaned || cleaned.toLowerCase() === text.toLowerCase()) return '';
-      return cleaned;
-    } catch {
-      return '';
+    });
+  }
+
+  async function fetchRemoteTranslation(text) {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|zh-CN`;
+    if (typeof fetchImpl === 'function') {
+      try {
+        const res = await fetchImpl(url, {
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          headers: { Accept: 'application/json', 'User-Agent': 'agy-claude-ui/1.5' },
+        });
+        if (res && res.ok) {
+          const data = await res.json();
+          const cleaned = cleanChineseTranslation(data?.responseData?.translatedText || '');
+          if (cleaned && cleaned.toLowerCase() !== text.toLowerCase()) return cleaned;
+        }
+      } catch {}
     }
+    // Fallback to OS curl (honors Windows Schannel & system proxy transparently when WMI service env differs)
+    if (fetchImpl === globalThis.fetch) {
+      const curlZh = await fetchViaCurl(url);
+      if (curlZh && curlZh.toLowerCase() !== text.toLowerCase()) return curlZh;
+    }
+    return '';
   }
 
   function pumpQueue() {
@@ -199,10 +218,10 @@ export function createStepTranslator({ homeDir = homedir(), fetchImpl = globalTh
             schedulePersist();
             job.resolve(zh);
           } else {
-            job.resolve(offlineTranslateStep(job.text));
+            job.resolve('');
           }
         })
-        .catch(() => job.resolve(offlineTranslateStep(job.text)))
+        .catch(() => job.resolve(''))
         .finally(() => {
           activeCount -= 1;
           inFlight.delete(job.text);
@@ -277,10 +296,17 @@ export function createStepTranslator({ homeDir = homedir(), fetchImpl = globalTh
     }
   }
 
+  function getCacheSnapshot(limit = 250) {
+    const entries = [...cache.entries()];
+    const slice = entries.length > limit ? entries.slice(entries.length - limit) : entries;
+    return Object.fromEntries(slice);
+  }
+
   return {
     translateOne,
     translateBatch,
     translateStreaming,
+    getCacheSnapshot,
     getCacheSize: () => cache.size,
   };
 }

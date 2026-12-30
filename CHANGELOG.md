@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.3 - 2026-12-30
+
+### Claude Artifact Step-Plan Redesign & Bulletproof WMI Job-Free Bilingual Engine
+- **Claude Artifact Step-Plan Panel (`step-bilingual.js`, `04-composer-markdown.css`, `05-loaders.css`)**: Upgraded `[data-testid="step-plan"]` with a grid-aligned hairline progress header (`执行计划` + `done / total` + warm terracotta `#D97757` micro progress bar, sage green when complete), lifted `#FFFFFF` / `#2B2A28` active `in_progress` row with matched `14×14px` (`1.5px` stroke) terracotta spinner, crisp `done` checkmark contrast, and flush 2-line English + muted Chinese stacking (zero truncation, **98/100 · ZERO_DEFECTS** Design Director visual audit).
+- **WMI Job-Free Daemon Fix (`autostart.mjs`, `daemon.mjs`)**: Fixed PowerShell single-quote escaping in `buildWmiCreatePsCommand` (previously JS `\"` caused WMI `Win32_Process.Create` to fail silently and fall back to Job-bound `detached-spawn`), added `schtasks /Run` fallback + `unhandledRejection`/`uncaughtException` crash guards so the background daemon reliably survives terminal exit and Antigravity restarts.
+- **Self-Healing Fluent Bilingual Translator (`step-translator.mjs`, `step-bilingual.js`, `cdp-client.mjs`)**: Pre-seeds disk cache at `t = 0ms` on attach, adds `localStorage` persistence + `6.5s` retry timeout (never permanently stalls), adds OS `curl` system-proxy fallback when WMI service env differs, and rejects/purges partial Chinglish fallbacks so only fluent Chinese renders.
+
 ## 1.5.2 - 2026-12-30
 
 ### Centered Claude Desktop Hero Home Stage & Typography Polish

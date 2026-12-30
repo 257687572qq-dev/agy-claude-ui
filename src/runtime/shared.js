@@ -443,6 +443,7 @@ function cleanupStaleDom() {
     '[data-ag-wait-overlay="1"]',
     '.ag-claude-greeting-wrap',
     '.ag-step-zh',
+    '.ag-sp-header',
   ];
   for (let i = 0; i < selectors.length; i++) {
     const nodes = document.querySelectorAll(selectors[i]);

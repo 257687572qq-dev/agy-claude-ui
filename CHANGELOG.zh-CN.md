@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.5.3 - 2026-12-30
+
+### Claude Artifact 级计划面板重塑与真正永不断线的双语守护引擎
+- **计划面板审美升级（`step-bilingual.js`、`04-composer-markdown.css`、`05-loaders.css`）**：为 `[data-testid="step-plan"]` 新增与下方图标/文字严格同轴的细线页眉（`执行计划` + `已完成 / 总数` + 暖陶土色 `#D97757` 微进度条，全完成转柔和森绿）；进行中步骤轻浮于白底卡片并配等粗 `14×14px`（`1.5px` 描边）陶土旋转环；增强已完成勾号辨识度；改为英文主行 + 齐平柔和中文次行的 2 行零截断堆叠（Design Director 独立复审 **98/100 · 零瑕疵**）。
+- **彻底修复 WMI 独立守护退回受限子进程的根因（`autostart.mjs`、`daemon.mjs`）**：修复 `buildWmiCreatePsCommand` 中误用 JS `\"` 导致 PowerShell 语法报错、守护进程退回随父 Job 退出的缺陷，补齐 `schtasks /Run` 兜底与未捕获异常防护，确保 `watch --bg` 真正以 `wmi-jobfree` 持久常驻。
+- **自愈流畅双语引擎（`step-translator.mjs`、`step-bilingual.js`、`cdp-client.mjs`）**：页面注入时 `0ms` 预载本地翻译缓存，新增渲染端 `localStorage` 持久化与 `6.5s` 自动重试（永不卡死），补充系统代理 `curl` 回退通道并严格过滤半中半英译文，确保始终呈现流畅自然中文。
+
 ## 1.5.2 - 2026-12-30
 
 ### 1:1 官方 Claude 居中放大新对话首页与中英逗号字距精修

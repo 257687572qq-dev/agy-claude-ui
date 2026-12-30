@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { build } from '../scripts/build.mjs';
 import { aggregateTokenAnalytics } from '../src/daemon/analytics.mjs';
+import { buildWmiCreatePsCommand } from '../src/daemon/autostart.mjs';
 import { DEFAULT_CONFIG, loadConfig, normalizeConfig, saveConfig, validateConfigKeyValue } from '../src/daemon/config.mjs';
 import { cleanChineseTranslation, createStepTranslator, offlineTranslateStep, shouldTranslateStep } from '../src/daemon/step-translator.mjs';
 
@@ -170,4 +171,17 @@ test('config supports topbarMetrics and stepBilingual switches', () => {
   assert.equal(validateConfigKeyValue('topbarMetrics', false), true);
   assert.equal(validateConfigKeyValue('stepBilingual', true), true);
   assert.equal(validateConfigKeyValue('topbarMetrics', 'yes'), false);
+});
+
+test('step-bilingual has localStorage cache + retry timeout, daemon has crash guard, and WMI uses PS single-quoting', () => {
+  const stepJs = readFileSync(join(ROOT, 'src', 'runtime', 'step-bilingual.js'), 'utf8');
+  const daemonJs = readFileSync(join(ROOT, 'src', 'daemon', 'daemon.mjs'), 'utf8');
+  assert.match(stepJs, /localStorage\.getItem\(STORAGE_KEY\)/);
+  assert.match(stepJs, /RETRY_AFTER_MS/);
+  assert.match(stepJs, /ag-sp-header/);
+  assert.match(daemonJs, /process\.on\('unhandledRejection'/);
+
+  const psCmd = buildWmiCreatePsCommand('wscript.exe //B //Nologo "C:\\Users\\Demo\\launch-hidden.vbs"');
+  assert.equal(psCmd.includes('\\"'), false, 'PowerShell WMI command must never use JS backslash-escaped quotes');
+  assert.match(psCmd, /CommandLine = 'wscript\.exe \/\/B \/\/Nologo "C:\\Users\\Demo\\launch-hidden\.vbs"'/);
 });

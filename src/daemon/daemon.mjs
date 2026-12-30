@@ -200,6 +200,7 @@ export async function startWatchDaemon(opts = {}) {
   let browserMonitorPort = null;
   let cachedAnalytics = null;
   let payload = composePayload({ rootDir, homeDir, tokenBridge: null, useBridgedFonts: true });
+  payload.stepCacheMap = stepTranslator.getCacheSnapshot();
   let cachedBootstrapExpr = compileBootstrapExpression(payload);
   let lastLoggedPort = null;
   let busy = false;
@@ -208,6 +209,7 @@ export async function startWatchDaemon(opts = {}) {
   function rebuildInMemoryPayload() {
     payload = composePayload({ rootDir, homeDir, tokenBridge: null, useBridgedFonts: true });
     payload.analyticsData = cachedAnalytics;
+    payload.stepCacheMap = stepTranslator.getCacheSnapshot();
     cachedBootstrapExpr = compileBootstrapExpression(payload);
   }
 
@@ -422,6 +424,12 @@ export async function startWatchDaemon(opts = {}) {
     } catch {}
   }
 
+  process.on('unhandledRejection', (err) => {
+    log(`忽略未捕获异步异常: ${err?.message || err}`);
+  });
+  process.on('uncaughtException', (err) => {
+    log(`捕获运行时异常（守护进程保持在线）: ${err?.message || err}`);
+  });
   process.on('SIGINT', () => { shutdown(); process.exit(0); });
   process.on('SIGTERM', () => { shutdown(); process.exit(0); });
   process.on('exit', shutdown);

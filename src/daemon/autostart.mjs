@@ -38,6 +38,11 @@ export function buildHiddenVbsContent(nodePath = process.execPath, cliPath = CLI
  * (such as Antigravity's terminal/hook runner) via WMI `Win32_Process.Create`,
  * so closing or restarting Antigravity never kills the daemon.
  */
+export function buildWmiCreatePsCommand(cmdLine) {
+  const escaped = String(cmdLine || '').replace(/'/g, "''");
+  return `$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = '${escaped}' }; if ($r.ReturnValue -ne 0) { exit 1 }`;
+}
+
 export function spawnDaemonOutsideJob({
   platform = process.platform,
   homeDir = homedir(),
@@ -49,14 +54,23 @@ export function spawnDaemonOutsideJob({
     mkdirSync(stateDir, { recursive: true });
     const vbsPath = getHiddenVbsLauncherPath(homeDir);
     writeFileSync(vbsPath, buildHiddenVbsContent(nodePath, cliPath), 'utf8');
+    // Tier 1: WMI Win32_Process.Create (runs under WmiPrvSE.exe, 100% outside parent Job Object)
     try {
       const cmdLine = `wscript.exe //B //Nologo "${vbsPath}"`;
-      const ps = `$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = ${JSON.stringify(cmdLine)} }; if ($r.ReturnValue -ne 0) { exit 1 }`;
+      const ps = buildWmiCreatePsCommand(cmdLine);
       execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], {
         stdio: 'ignore',
         windowsHide: true,
       });
       return { ok: true, method: 'wmi-jobfree' };
+    } catch {}
+    // Tier 2: Trigger registered Task Scheduler watchdog (runs under svchost.exe, 100% outside Job Object)
+    try {
+      execFileSync('schtasks.exe', ['/Run', '/TN', WIN_WATCHDOG_TASK], {
+        stdio: 'ignore',
+        windowsHide: true,
+      });
+      return { ok: true, method: 'schtasks-jobfree' };
     } catch {}
   }
 
