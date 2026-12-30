@@ -1193,6 +1193,10 @@ function createWaitLoader(registry) {
     }, MORPH_MS);
   }
 
+  function isDotsLoaderMode() {
+    return Boolean(document.documentElement && document.documentElement.getAttribute('data-ag-loader') === 'dots');
+  }
+
   function scanTargets() {
     if (isStaleInstance()) {
       if (rafId) {
@@ -1205,7 +1209,12 @@ function createWaitLoader(registry) {
       return;
     }
     purgeForeignOverlays();
-    if (!isSkinActive() || document.hidden) {
+    // In default 'spark' mode, pure-CSS Frame-0 ::before handles the Claude Starburst with 0ms lag and 0 JS timers
+    if (!isSkinActive() || document.hidden || !isDotsLoaderMode()) {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
       overlays.forEach(function (_, id) {
         removeOverlay(id);
       });
@@ -1354,6 +1363,10 @@ function createWaitLoader(registry) {
 
   function ensureLoop() {
     if (isStaleInstance()) return;
+    if (!isDotsLoaderMode()) {
+      if (overlays.size > 0) scanTargets();
+      return;
+    }
     scanTargets();
     if (!isStaleInstance() && overlays.size > 0 && !rafId && isSkinActive() && !document.hidden) {
       rafId = window.requestAnimationFrame(renderFrame);
@@ -3337,7 +3350,7 @@ function createSettingsPanel(registry) {
   }
 
   window.__agClaudeSkin = {
-    version: '1.2.0',
+    version: '1.2.1',
     generation: generation,
     sync: syncAll,
     setData: setData,

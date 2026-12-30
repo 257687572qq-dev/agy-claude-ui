@@ -16,8 +16,8 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-style="class
   --cds-text-primary: #0B0B0B;
   --cds-text-secondary: #52514E;
   --cds-text-muted: #898781;
-  --cds-shimmer-ink: #787772;
-  --cds-shimmer-peak: #0B0B0B;
+  --cds-shimmer-ink: #6D6C67;
+  --cds-shimmer-peak: #C2C0B8;
 
   --cds-accent: #C6613F;
   --cds-accent-hover: #D97757;
@@ -45,7 +45,7 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-style="class
   --cds-text-secondary: #C3C2B7;
   --cds-text-muted: #898781;
   --cds-shimmer-ink: #92918B;
-  --cds-shimmer-peak: #F5F4F0;
+  --cds-shimmer-peak: #F0EFEA;
 
   --cds-accent: #C6613F;
   --cds-accent-hover: #D97757;

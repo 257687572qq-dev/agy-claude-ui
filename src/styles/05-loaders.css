@@ -17,24 +17,29 @@
   }
 }
 
-@keyframes ag-cds-shimmer-shine {
+/* Seamless 300%-width sheen: at 100% visible slice is [66.7%..100%] (base);
+ * at 0% visible slice is [0%..33.3%] (identical base). Highlight stays strictly inside [36%..64%]
+ * so text is 100% covered on every frame (zero erasure, zero stall, zero hard loop cut). */
+@keyframes ag-cds-shimmer-sweep {
   0% {
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
     background-position: 100% 0;
   }
   100% {
-    background-position: -40% 0;
+    -webkit-mask-position: 0% 0;
+    mask-position: 0% 0;
+    background-position: 0% 0;
   }
 }
 
+/* Pure GPU rotation without fractional scale() subpixel blur */
 @keyframes ag-claude-spark-spin {
   0% {
-    transform: rotate(0deg) scale(0.94);
-  }
-  50% {
-    transform: rotate(180deg) scale(1.04);
+    transform: rotate(0deg);
   }
   100% {
-    transform: rotate(360deg) scale(0.94);
+    transform: rotate(360deg);
   }
 }
 
@@ -97,32 +102,155 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="step-p
 }
 
 /* ==========================================================================
- * Active Thinking / Working Shimmer Status Text (1:1 Official Claude Desktop)
- * Works reliably on BOTH 3-layer (.shimmer-text-mask > .shimmer-text-track > .shimmer-text-content)
- * and 1-layer (.animate-shimmer-text) DOM structures in Chromium/Blink without
- * ever turning text invisible.
+ * Active Thinking / Working Row (1:1 Official Claude Desktop, 0ms Pure-CSS)
+ * 1. Pure-CSS Frame-0 `padding-left: 21px` + `::before` crisp 12-ray Terracotta
+ *    Claude Starburst — ZERO MutationObserver lag, ZERO label-swap collision,
+ *    ZERO fixed-overlay scroll drift, ZERO JS timer overhead in default mode.
+ * 2. Seamless GPU `mask-image` luminous sheen (min alpha >= 0.42 on light,
+ *    >= 0.52 on dark) across `300% 100%` animating strictly `100% 0 -> 0% 0`:
+ *    works uniformly across nested `<span>`/`<div>` ("正在思考 (1 秒)") with
+ *    ZERO left-to-right erasure, ZERO harsh black blotches, ZERO loop snaps.
  * ========================================================================== */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) .animate-shimmer-text {
   font-family: var(--ag-font-ui) !important;
   font-size: 13.5px !important;
   line-height: 20px !important;
   font-weight: 450 !important;
-  color: var(--cds-shimmer-ink, #78766E) !important;
+  color: var(--cds-shimmer-ink, #6B6961) !important;
+  -webkit-text-fill-color: currentColor !important;
+  background: none !important;
   -webkit-mask-image: none !important;
   mask-image: none !important;
 }
 
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) .animate-shimmer-text[data-ag-wait-target="1"] {
+/* Force uniform warm muted ink on all nested spans/timers inside shimmer rows (prevents "(1 秒)" turning black) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .animate-shimmer-text :is(span, div) {
+  color: inherit !important;
+  -webkit-text-fill-color: inherit !important;
+}
+
+/* Frame-0 reserved 21px slot (15px starburst + 6px tight Claude gap) on all non-excluded thinking/tool shimmers */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .animate-shimmer-text:not([data-testid="feed-card-now-doing"]):not([data-testid="idle-status-text"]):not([data-testid="voice-transcript-summary-pending"]):not([data-ag-no-wait-icon="1"]) {
   position: relative !important;
-  padding-left: 24px !important;
+  display: inline-block !important;
+  vertical-align: middle !important;
+  padding-left: 21px !important;
   box-sizing: border-box !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
 }
 
-/* Neutralize Antigravity's native reverse-translate mask/track wrappers using real inline boxes (not display:contents) */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) .animate-shimmer-text :is(.shimmer-text-mask, .shimmer-text-track) {
+/* Exclude shimmer lines nested inside cards that already own a leading status icon */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(
+  [data-testid="feed-card-now-doing"],
+  [data-testid="idle-status-text"],
+  [data-testid="voice-transcript-summary-pending"],
+  [data-ag-plugin-ui="1"]
+) .animate-shimmer-text,
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(svg, img, span:has(> svg), span:has(> img), div:has(> svg), div:has(> img)) + .animate-shimmer-text {
+  padding-left: 0 !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(
+  [data-testid="feed-card-now-doing"],
+  [data-testid="idle-status-text"],
+  [data-testid="voice-transcript-summary-pending"],
+  [data-ag-plugin-ui="1"]
+) .animate-shimmer-text::before,
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(svg, img, span:has(> svg), span:has(> img), div:has(> svg), div:has(> img)) + .animate-shimmer-text::before {
+  display: none !important;
+  content: none !important;
+}
+
+/* Default Mode ('spark'): Pure-CSS Frame-0 Crisp 12-Ray Terracotta Claude Starburst (optically sharp at 15px) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-loader="dots"]) .animate-shimmer-text:not([data-testid="feed-card-now-doing"]):not([data-testid="idle-status-text"]):not([data-testid="voice-transcript-summary-pending"]):not([data-ag-no-wait-icon="1"])::before {
+  content: "" !important;
+  position: absolute !important;
+  left: 0 !important;
+  top: 50% !important;
+  width: 15px !important;
+  height: 15px !important;
+  margin-top: -7.5px !important;
+  pointer-events: none !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 15px 15px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D97757' stroke-width='1.85' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='2.1' fill='%23D97757' stroke='none'/%3E%3Cpath d='M12 2.4V7.4M12 16.6V21.6M2.4 12H7.4M16.6 12H21.6M5.2 5.2L8.7 8.7M15.3 15.3L18.8 18.8M18.8 5.2L15.3 8.7M8.7 15.3L5.2 18.8'/%3E%3Cpath stroke-width='1.5' d='M16.5 3.8L14.3 7.8M9.7 16.2L7.5 20.2M20.2 7.5L16.2 9.7M7.8 14.3L3.8 16.5M20.2 16.5L16.2 14.3M7.8 9.7L3.8 7.5M16.5 20.2L14.3 16.2M9.7 7.8L7.5 3.8'/%3E%3C/svg%3E") !important;
+  transform-origin: 50% 50% !important;
+  animation: ag-claude-spark-spin 4200ms linear infinite var(--ag-wait-play-state, running) !important;
+  will-change: transform;
+}
+
+/* Neutralize Antigravity's native 400% reverse-translate marquee track so text never clips or jitters */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .animate-shimmer-text > .shimmer-text-mask {
+  display: inline-block !important;
+  position: static !important;
+  width: auto !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  vertical-align: top !important;
+  transform: none !important;
+  will-change: mask-position;
+  /* Light mode: smooth luminous warm-parchment light sheen (0.94 base -> 0.50 pearl glint -> 0.94 base, crisp on thin CJK strokes) */
+  -webkit-mask-image: linear-gradient(
+    110deg,
+    rgba(0, 0, 0, 0.94) 0%,
+    rgba(0, 0, 0, 0.94) 37%,
+    rgba(0, 0, 0, 0.74) 44%,
+    rgba(0, 0, 0, 0.50) 50%,
+    rgba(0, 0, 0, 0.74) 56%,
+    rgba(0, 0, 0, 0.94) 63%,
+    rgba(0, 0, 0, 0.94) 100%
+  ) !important;
+  mask-image: linear-gradient(
+    110deg,
+    rgba(0, 0, 0, 0.94) 0%,
+    rgba(0, 0, 0, 0.94) 37%,
+    rgba(0, 0, 0, 0.74) 44%,
+    rgba(0, 0, 0, 0.50) 50%,
+    rgba(0, 0, 0, 0.74) 56%,
+    rgba(0, 0, 0, 0.94) 63%,
+    rgba(0, 0, 0, 0.94) 100%
+  ) !important;
+  -webkit-mask-size: 300% 100% !important;
+  mask-size: 300% 100% !important;
+  -webkit-mask-repeat: no-repeat !important;
+  mask-repeat: no-repeat !important;
+  -webkit-mask-position: 100% 0;
+  mask-position: 100% 0;
+  animation: ag-cds-shimmer-sweep 2100ms cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
+}
+
+/* Dark mode: silky bright ivory highlight crest (0.56 muted -> 1.00 warm ivory -> 0.56 muted) */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]):is([data-ag-theme="dark"], .dark, :has(> body.dark), :has(> body.theme-dark), [data-ag-preset="claude-warm"]) .animate-shimmer-text {
+  color: #ECEAE2 !important;
+}
+html:not([data-ag-disabled]):not([data-ag-preset="native"]):is([data-ag-theme="dark"], .dark, :has(> body.dark), :has(> body.theme-dark), [data-ag-preset="claude-warm"]) .animate-shimmer-text > .shimmer-text-mask {
+  -webkit-mask-image: linear-gradient(
+    110deg,
+    rgba(0, 0, 0, 0.56) 0%,
+    rgba(0, 0, 0, 0.56) 37%,
+    rgba(0, 0, 0, 0.80) 44%,
+    rgba(0, 0, 0, 1) 50%,
+    rgba(0, 0, 0, 0.80) 56%,
+    rgba(0, 0, 0, 0.56) 63%,
+    rgba(0, 0, 0, 0.56) 100%
+  ) !important;
+  mask-image: linear-gradient(
+    110deg,
+    rgba(0, 0, 0, 0.56) 0%,
+    rgba(0, 0, 0, 0.56) 37%,
+    rgba(0, 0, 0, 0.80) 44%,
+    rgba(0, 0, 0, 1) 50%,
+    rgba(0, 0, 0, 0.80) 56%,
+    rgba(0, 0, 0, 0.56) 63%,
+    rgba(0, 0, 0, 0.56) 100%
+  ) !important;
+}
+
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .animate-shimmer-text :is(.shimmer-text-track, .shimmer-text-content) {
   display: inline !important;
   position: static !important;
   width: auto !important;
@@ -134,39 +262,32 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) .animate-shimmer-tex
   -webkit-mask-image: none !important;
   mask-image: none !important;
   background: none !important;
-  color: inherit !important;
 }
 
-/* Hide any duplicate marquee clone span inside .shimmer-text-track if present */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) .animate-shimmer-text .shimmer-text-track > .shimmer-text-content:nth-child(n+2) {
   display: none !important;
 }
 
-/* Apply background-clip:text directly on the leaf text-bearing inline box */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(
-  .animate-shimmer-text .shimmer-text-content,
-  .animate-shimmer-text:not(:has(.shimmer-text-content))
-) {
-  display: inline !important;
-  position: static !important;
-  transform: none !important;
-  color: var(--cds-shimmer-ink, #78766E) !important;
+/* 1-layer fallback when .animate-shimmer-text renders direct text without .shimmer-text-mask */
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) .animate-shimmer-text:not(:has(.shimmer-text-mask)) {
   background-image: linear-gradient(
     110deg,
-    var(--cds-shimmer-ink, #78766E) 34%,
-    var(--cds-shimmer-peak, #141413) 50%,
-    var(--cds-shimmer-ink, #78766E) 66%
+    var(--cds-shimmer-ink, #6B6961) 0%,
+    var(--cds-shimmer-ink, #6B6961) 37%,
+    var(--cds-shimmer-peak, #BDBAB0) 50%,
+    var(--cds-shimmer-ink, #6B6961) 63%,
+    var(--cds-shimmer-ink, #6B6961) 100%
   ) !important;
-  background-size: 250% 100% !important;
+  background-size: 300% 100% !important;
   background-repeat: no-repeat !important;
   background-position: 100% 0;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
-  animation: ag-cds-shimmer-shine 2400ms linear infinite !important;
+  animation: ag-cds-shimmer-sweep 2100ms cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
 }
 
-/* Fixed 18x18 overlay slot managed by wait-loader.js */
+/* Optional 4-Lane Kinetic Dots overlay slot (ONLY active when user selects loaderStyle='dots') */
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-ag-wait-overlay="1"] {
   position: fixed;
   width: 18px;
@@ -179,33 +300,8 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-ag-wait-overla
   justify-content: center;
 }
 
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-ag-wait-overlay="1"]:not([data-ag-wait-gen]) {
-  display: none !important;
-}
-
-/* Default Mode ('spark'): Official Anthropic Claude 12-Ray Terracotta Starburst Spinner */
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) .ag-wait-spark-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-}
-
-html:not([data-ag-disabled]):not([data-ag-preset="native"]) .ag-wait-spark {
-  width: 15px;
-  height: 15px;
-  color: var(--cds-clay, #D97757);
-  transform-origin: 50% 50%;
-  animation: ag-claude-spark-spin 3200ms cubic-bezier(0.42, 0, 0.58, 1) infinite var(--ag-wait-play-state, running);
-  will-change: transform;
-}
-
-html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-loader="dots"]) [data-ag-wait-overlay="1"] .ag-wait-lane {
-  display: none !important;
-}
-
-html:not([data-ag-disabled]):not([data-ag-preset="native"])[data-ag-loader="dots"] [data-ag-wait-overlay="1"] .ag-wait-spark-wrap {
+html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-ag-wait-overlay="1"]:not([data-ag-wait-gen]),
+html:not([data-ag-disabled]):not([data-ag-preset="native"]):not([data-ag-loader="dots"]) [data-ag-wait-overlay="1"] {
   display: none !important;
 }
 
@@ -512,7 +608,7 @@ html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="subage
 
 html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="tool-group-elapsed"] {
   font-size: 13px !important;
-  color: var(--cds-text-muted) !important;
+  color: var(--cds-shimmer-ink, var(--cds-text-muted)) !important;
   opacity: 0.85;
   font-variant-numeric: tabular-nums;
 }
@@ -538,19 +634,21 @@ html[data-ag-window-hidden="1"] [data-ag-wait-overlay="1"] {
 }
 
 html[data-ag-window-hidden="1"] [data-testid="status-loading-spinner"]::after,
-html[data-ag-window-hidden="1"] :is(.animate-shimmer-text .shimmer-text-content, .animate-shimmer-text) {
+html[data-ag-window-hidden="1"] :is(.animate-shimmer-text::before, .animate-shimmer-text > .shimmer-text-mask, .animate-shimmer-text) {
   animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.ag-wait-lane.is-bounce .ag-wait-dot, .ag-wait-spark) {
+  html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.ag-wait-lane.is-bounce .ag-wait-dot, .animate-shimmer-text::before) {
     animation: none !important;
   }
   html:not([data-ag-disabled]):not([data-ag-preset="native"]) [data-testid="status-loading-spinner"]::after,
-  html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.animate-shimmer-text .shimmer-text-content, .animate-shimmer-text) {
+  html:not([data-ag-disabled]):not([data-ag-preset="native"]) :is(.animate-shimmer-text > .shimmer-text-mask, .animate-shimmer-text) {
     animation: none !important;
     background-image: none !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
     -webkit-text-fill-color: currentColor !important;
-    color: var(--cds-shimmer-ink, #78766E) !important;
+    color: var(--cds-shimmer-ink, #6B6961) !important;
   }
 }

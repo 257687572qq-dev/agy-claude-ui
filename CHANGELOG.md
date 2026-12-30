@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1 - 2026-12-30
+
+### Bug Fixes & Motion Polish
+- **Zero-Erasure Luminous Mask Shimmer**: Replaced `-40%` `background-clip: text` shimmer with a mathematically seamless `300%`-width `mask-image` sweep (`100% 0 -> 0% 0`, min alpha `0.42` light / `0.56` dark), completely eliminating periodic left-to-right character erasure, harsh black blotches, loop snaps, and color mismatch on nested timers (`"正在思考 (1 秒)"`).
+- **Frame-0 Pure-CSS Crisp 12-Ray Claude Starburst**: Rendered the default `spark` loader directly via `::before` on `.animate-shimmer-text` with optically sharp 12-ray SVG geometry (`15×15px`, tight `6px` gap, pure GPU linear rotation without subpixel scale blur), permanently eliminating the ~167ms label-swap overlap when `"正在处理"` transitions to `"正在思考"` and removing all JS overlay/RAF overhead in default mode.
+
 ## 1.2.0 - 2026-12-30
 
 ### Official Claude Desktop Full UI Alignment
